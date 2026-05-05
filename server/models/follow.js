@@ -1,7 +1,7 @@
 const { dataBase } = require("../config/mongo");
 
 class Follow {
-  static colection() {
+  static collection() {
     return dataBase.collection("follow");
   }
 }

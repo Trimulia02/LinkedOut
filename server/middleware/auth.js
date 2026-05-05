@@ -1,5 +1,7 @@
 const { verifyToken } = require("../helpers/jwt");
-function authentication(req) {
+const Users = require("../models/users");
+
+async function authentication(req) {
   const authHeader = req.headers.authorization || "";
   if (!authorization) {
     throw new Error("please login first");
@@ -10,7 +12,11 @@ function authentication(req) {
   }
   try {
     const decoded = verifyToken(token);
-    return decoded._id;
+    const user = await Users.userFindById(decoded._id);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    return user;
   } catch (err) {
     throw new Error("Invalid or expired token");
   }

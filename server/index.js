@@ -18,7 +18,7 @@ async function startServer() {
     listen: { port: 4000 },
     context: async ({ req }) => {
       return {
-        auth: await authentication(req)
+        auth: await authentication(req),
       };
     },
   });

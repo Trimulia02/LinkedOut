@@ -25,11 +25,11 @@ class Users {
     }
     const hashedPassword = await hashPassword(user.password);
     user.password = hashedPassword;
-    const result = await this.colection().insertOne(user);
+    const result = await this.collection().insertOne(user);
     return result;
   }
   static async userFindById(id) {
-    const user = await this.colection().findOne({ _id: id });
+    const user = await this.collection().findOne({ _id: id });
     return user;
   }
 }

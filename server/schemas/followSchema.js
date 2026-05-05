@@ -21,7 +21,7 @@ const resolvers = {
       if (!args.followerId || !args.followingId) {
         throw new Error("All field must be filled");
       }
-      const result = await Follow.colection().insertOne(args);
+      const result = await Follow.collection().insertOne(args);
       return {
         id: result.insertedId,
         ...args,

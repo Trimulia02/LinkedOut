@@ -35,7 +35,7 @@ const resolvers = {
       if (!args.email || !args.password) {
         throw new Error("All field must be filled");
       }
-      const user = await Users.colection().findOne({ email: args.email });
+      const user = await Users.collection().findOne({ email: args.email });
       if (!user) {
         throw new Error("Invalid email or password");
       }
