@@ -2,11 +2,11 @@ const { dataBase } = require("../config/mongo");
 const { hashPassword } = require("../helpers/bcrypt");
 
 class Users {
-  static colection() {
+  static collection() {
     return dataBase.collection("users");
   }
   static async createdUser(user) {
-    const emailExist = await this.colection().findOne({ email: user.email });
+    const emailExist = await this.collection().findOne({ email: user.email });
     if (emailExist) {
       throw new Error("Email already exist");
     }
@@ -14,7 +14,7 @@ class Users {
     if (!emailRegex.test(user.email)) {
       throw new Error("Invalid email format");
     }
-    const usernameExist = await this.colection().findOne({
+    const usernameExist = await this.collection().findOne({
       username: user.username,
     });
     if (usernameExist) {
@@ -27,6 +27,10 @@ class Users {
     user.password = hashedPassword;
     const result = await this.colection().insertOne(user);
     return result;
+  }
+  static async userFindById(id) {
+    const user = await this.colection().findOne({ _id: id });
+    return user;
   }
 }
 module.exports = Users;

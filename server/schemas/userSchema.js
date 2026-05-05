@@ -1,4 +1,6 @@
 const Users = require("../models/users");
+const { comparePassword } = require("../helpers/bcrypt");
+const { generateToken } = require("../helpers/jwt");
 
 const typeDefs = `#graphql
 type Users {
@@ -7,13 +9,19 @@ type Users {
     username:String
     email:String
 },
+type LoginResponse {
+    token: String
+    message: String
+}
+
 type Mutation {
-    createdUser(name:String, username:String, email:String, password:String): Users
+    register(name:String, username:String, email:String, password:String): Users
+    login(email:String, password:String): LoginResponse
 }
 `;
 const resolvers = {
   Mutation: {
-    createdUser: async (_, args) => {
+    register: async (_, args) => {
       if (!args.name || !args.email || !args.username || !args.password) {
         throw new Error("All field must be filled");
       }
@@ -22,6 +30,21 @@ const resolvers = {
         id: result.insertedId,
         ...args,
       };
+    },
+    login: async (_, args) => {
+      if (!args.email || !args.password) {
+        throw new Error("All field must be filled");
+      }
+      const user = await Users.colection().findOne({ email: args.email });
+      if (!user) {
+        throw new Error("Invalid email or password");
+      }
+      const isMatch = await comparePassword(args.password, user.password);
+      if (!isMatch) {
+        throw new Error("Invalid email or password");
+      }
+      const token = generateToken({ id: user._id, email: user.email });
+      return {token,message: "Login successful"};
     },
   },
 };

@@ -1,6 +1,6 @@
 const {sign, verify} = require("jsonwebtoken");
 
-const secretKey = "your_secret_key";
+const secretKey = process.env.JWT_SECRET;
 
 async function generateToken(payload) {
   const token = await sign(payload, secretKey);
