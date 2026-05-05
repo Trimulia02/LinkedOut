@@ -13,6 +13,9 @@ type LoginResponse {
     token: String
     message: String
 }
+type Query {
+    getUsersByname(name:String): [Users]
+}
 
 type Mutation {
     register(name:String, username:String, email:String, password:String): Users
@@ -46,6 +49,10 @@ const resolvers = {
       const token = generateToken({ id: user._id, email: user.email });
       return {token,message: "Login successful"};
     },
+    getUsersByname: async (_, args) => {
+      const users = await Users.collection().find({ name: { $regex: args.name, $options: "i" } }).toArray();
+      return users;
+    }
   },
 };
 
