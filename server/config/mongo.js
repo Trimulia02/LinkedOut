@@ -1,9 +1,8 @@
 const { MongoClient } = require("mongodb");
 
-const uri =
-  "mongodb+srv://trimulia002_db:s9nKfTWiwsvR1E0k@cluster0.zhoymmu.mongodb.net/";
+const uri = process.env.MONGO_URI;
 
 const client = new MongoClient(uri);
 const dataBase = client.db("medsos");
 
-module.exports = { dataBase };
+module.exports = { client, dataBase };
