@@ -25,6 +25,7 @@ type likes {
 }
 type Query {
     getPosts: [Posts]
+  getPostById(id: ID!): Posts
 }
 type Mutation {
     createdPost(content:String, tags:[String], imgUrl:String, authorId: ID): Posts
@@ -34,10 +35,34 @@ type Mutation {
 function normalizePost(doc) {
   if (!doc) return null;
   const { _id, insertedId, ...rest } = doc;
-  return { id: insertedId || _id, ...rest };
+
+  const id = insertedId || _id;
+  return {
+    id: id ? String(id) : null,
+    ...rest,
+    authorId: rest.authorId ? String(rest.authorId) : null,
+    comments: Array.isArray(rest.comments) ? rest.comments : [],
+    likes: Array.isArray(rest.likes) ? rest.likes : [],
+  };
 }
 
 const resolvers = {
+  Query: {
+    getPosts: async () => {
+      const posts = await Posts.getPosts();
+      return posts.map(normalizePost);
+    },
+    getPostById: async (_, { id }) => {
+      if (!id) {
+        throw new Error("Post id must be filled");
+      }
+      const post = await Posts.getPostById(id);
+      if (!post) {
+        throw new Error("Post not found");
+      }
+      return normalizePost(post);
+    },
+  },
   Mutation: {
     createdPost: async (_, args, context) => {
       const authorId = context?.auth?._id || args.authorId;
