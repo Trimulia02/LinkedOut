@@ -6,7 +6,7 @@ const { client } = require("./config/mongo");
 const { userTypeDefs, userResolvers } = require("./schemas/userSchema");
 const { postTypeDefs, postResolvers } = require("./schemas/postSchema");
 const { followTypeDefs, followResolvers } = require("./schemas/followSchema");
-const authentication = require("./middleware/auth");
+const authorization = require("./middleware/auth");
 
 const server = new ApolloServer({
   typeDefs: [userTypeDefs, postTypeDefs, followTypeDefs],
@@ -17,8 +17,10 @@ async function startServer() {
   const { url } = await startStandaloneServer(server, {
     listen: { port: 4000 },
     context: async ({ req }) => {
+      const authHeader = req.headers.authorization;
+      if (!authHeader) return { auth: null };
       return {
-        auth: await authentication(req),
+        auth: await authorization(req),
       };
     },
   });

@@ -1,18 +1,18 @@
 const { verifyToken } = require("../helpers/jwt");
 const Users = require("../models/users");
 
-async function authentication(req) {
+async function authorization(req) {
   const authHeader = req.headers.authorization || "";
-  if (!authorization) {
+  if (!authHeader) {
     throw new Error("please login first");
   }
-  const [type, token] = authorization.split(" ");
-  if (type === "Bearer" && !token) {
+  const [type, token] = authHeader.split(" ");
+  if (type !== "Bearer" || !token) {
     throw new Error("invalid token");
   }
   try {
     const decoded = verifyToken(token);
-    const user = await Users.userFindById(decoded._id);
+    const user = await Users.userFindById(decoded.id);
     if (!user) {
       throw new Error("User not found");
     }
@@ -22,4 +22,4 @@ async function authentication(req) {
   }
 }
 
-module.exports = authentication;
+module.exports = authorization;

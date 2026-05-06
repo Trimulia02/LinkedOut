@@ -14,12 +14,12 @@ type LoginResponse {
     message: String
 }
 type Query {
-    getUsersByname(name:String): [Users]
+    getUsersByName(name:String): [Users]
 }
 
 type Mutation {
     register(name:String, username:String, email:String, password:String): Users
-    login(email:String, password:String): LoginResponse
+    login(username:String, password:String): LoginResponse
 }
 `;
 const resolvers = {
@@ -35,24 +35,20 @@ const resolvers = {
       };
     },
     login: async (_, args) => {
-      if (!args.email || !args.password) {
+      if (!args.username || !args.password) {
         throw new Error("All field must be filled");
       }
-      const user = await Users.collection().findOne({ email: args.email });
+      const user = await Users.userFindByUsername(args.username);
       if (!user) {
-        throw new Error("Invalid email or password");
+        throw new Error("Invalid username or password");
       }
       const isMatch = await comparePassword(args.password, user.password);
       if (!isMatch) {
-        throw new Error("Invalid email or password");
+        throw new Error("Invalid username or password");
       }
-      const token = generateToken({ id: user._id, email: user.email });
+      const token = generateToken({ id: user._id, username: user.username });
       return {token,message: "Login successful"};
     },
-    getUsersByname: async (_, args) => {
-      const users = await Users.collection().find({ name: { $regex: args.name, $options: "i" } }).toArray();
-      return users;
-    }
   },
 };
 

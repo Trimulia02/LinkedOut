@@ -32,5 +32,9 @@ class Users {
     const user = await this.collection().findOne({ _id: id });
     return user;
   }
+  static async userFindByUsername(username) {
+    const user = await this.collection().findOne({ username: username });
+    return user;
+  }
 }
 module.exports = Users;
