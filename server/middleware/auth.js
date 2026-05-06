@@ -11,7 +11,7 @@ async function authorization(req) {
     throw new Error("invalid token");
   }
   try {
-    const decoded = verifyToken(token);
+    const decoded = await verifyToken(token);
     const user = await Users.userFindById(decoded.id);
     if (!user) {
       throw new Error("User not found");

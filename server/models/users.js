@@ -1,4 +1,5 @@
 const { dataBase } = require("../config/mongo");
+const { ObjectId } = require("mongodb");
 const { hashPassword } = require("../helpers/bcrypt");
 
 class Users {
@@ -29,7 +30,8 @@ class Users {
     return result;
   }
   static async userFindById(id) {
-    const user = await this.collection().findOne({ _id: id });
+    const objectId = typeof id === "string" ? new ObjectId(id) : id;
+    const user = await this.collection().findOne({ _id: objectId });
     return user;
   }
   static async userFindByUsername(username) {

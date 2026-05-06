@@ -14,7 +14,7 @@ type LoginResponse {
     message: String
 }
 type Query {
-    getUsersByName(name:String): [Users]
+  getUserByUsername(username: String!): Users
 }
 
 type Mutation {
@@ -22,7 +22,26 @@ type Mutation {
     login(username:String, password:String): LoginResponse
 }
 `;
+
+function normalizeUser(user) {
+  if (!user) return null;
+  const { _id, password, ...rest } = user;
+  return { id: _id, ...rest };
+}
+
 const resolvers = {
+  Query: {
+    getUserByUsername: async (_, { username }) => {
+      if (!username) {
+        throw new Error("Username must be filled");
+      }
+      const user = await Users.userFindByUsername(username);
+      if (!user) {
+        throw new Error("User not found");
+      }
+      return normalizeUser(user);
+    },
+  },
   Mutation: {
     register: async (_, args) => {
       if (!args.name || !args.email || !args.username || !args.password) {
@@ -31,7 +50,9 @@ const resolvers = {
       const result = await Users.createdUser(args);
       return {
         id: result.insertedId,
-        ...args,
+        name: args.name,
+        username: args.username,
+        email: args.email,
       };
     },
     login: async (_, args) => {
@@ -47,7 +68,7 @@ const resolvers = {
         throw new Error("Invalid username or password");
       }
       const token = generateToken({ id: user._id, username: user.username });
-      return {token,message: "Login successful"};
+      return { token, message: "Login successful" };
     },
   },
 };

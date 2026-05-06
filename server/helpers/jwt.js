@@ -1,4 +1,4 @@
-const {sign, verify} = require("jsonwebtoken");
+const { sign, verify } = require("jsonwebtoken");
 
 const secretKey = process.env.JWT_SECRET;
 
@@ -12,4 +12,4 @@ async function verifyToken(token) {
   return decoded;
 }
 
-module.exports = {generateToken, verifyToken};
+module.exports = { generateToken, verifyToken };

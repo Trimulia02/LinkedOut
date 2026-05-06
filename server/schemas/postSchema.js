@@ -30,17 +30,22 @@ type Mutation {
     createdPost(content:String, tags:[String], imgUrl:String, authorId: ID): Posts
 }
 `;
+
+function normalizePost(doc) {
+  if (!doc) return null;
+  const { _id, insertedId, ...rest } = doc;
+  return { id: insertedId || _id, ...rest };
+}
+
 const resolvers = {
   Mutation: {
-    createdPost: async (_, args) => {
-      if (!args.content || !args.authorId) {
+    createdPost: async (_, args, context) => {
+      const authorId = context?.auth?._id || args.authorId;
+      if (!args.content || !authorId) {
         throw new Error("Content and authorId must be filled");
       }
-      const result = await Posts.createdPost(args);
-      return {
-        id: result.insertedId,
-        ...args,
-      };
+      const created = await Posts.createdPost({ ...args, authorId });
+      return normalizePost(created);
     },
   },
 };
