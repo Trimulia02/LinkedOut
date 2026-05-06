@@ -1,32 +1,62 @@
 const Users = require("../models/users");
+const Follow = require("../models/follow");
+const { ObjectId } = require("mongodb");
 const { comparePassword } = require("../helpers/bcrypt");
 const { generateToken } = require("../helpers/jwt");
 
 const typeDefs = `#graphql
 type Users {
-    id: ID
-    name: String
-    username:String
-    email:String
-},
+  id: ID
+  name: String
+  username: String
+  email: String
+}
+type UserProfile {
+  id: ID
+  name: String
+  username: String
+  email: String
+  followers: [Users]
+  followings: [Users]
+}
 type LoginResponse {
     token: String
     message: String
 }
 type Query {
   getUserByUsername(username: String!): Users
+  searchUsers(keyword: String!): [Users]
+  getUserById(id: ID!): UserProfile
+  login(username:String, password:String): LoginResponse
 }
 
 type Mutation {
     register(name:String, username:String, email:String, password:String): Users
-    login(username:String, password:String): LoginResponse
 }
 `;
 
-function normalizeUser(user) {
+function formatUser(user) {
   if (!user) return null;
   const { _id, password, ...rest } = user;
-  return { id: _id, ...rest };
+  return { id: _id ? String(_id) : null, ...rest };
+}
+
+async function getUsersByIds(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return [];
+  const objectIds = ids
+    .filter(Boolean)
+    .map((v) => {
+      try {
+        return typeof v === "string" ? new ObjectId(v) : v;
+      } catch (err) {
+        return null;
+      }
+    })
+    .filter(Boolean);
+  const users = await Users.collection()
+    .find({ _id: { $in: objectIds } })
+    .toArray();
+  return users.map(formatUser);
 }
 
 const resolvers = {
@@ -39,20 +69,43 @@ const resolvers = {
       if (!user) {
         throw new Error("User not found");
       }
-      return normalizeUser(user);
+      return formatUser(user);
     },
-  },
-  Mutation: {
-    register: async (_, args) => {
-      if (!args.name || !args.email || !args.username || !args.password) {
-        throw new Error("All field must be filled");
+    searchUsers: async (_, { keyword }) => {
+      const users = await Users.searchByKeyword(keyword);
+      return users.map(formatUser);
+    },
+    getUserById: async (_, { id }) => {
+      if (!id) {
+        throw new Error("User id must be filled");
       }
-      const result = await Users.createdUser(args);
+      const user = await Users.userFindById(id);
+      if (!user) {
+        throw new Error("User not found");
+      }
+
+      const userId = user._id;
+      const followersDocs = await Follow.collection()
+        .find({ followingId: userId })
+        .toArray();
+      const followingsDocs = await Follow.collection()
+        .find({ followerId: userId })
+        .toArray();
+
+      const followerIds = [...new Set(followersDocs.map((d) => d.followerId))];
+      const followingIds = [
+        ...new Set(followingsDocs.map((d) => d.followingId)),
+      ];
+
+      const [followers, followings] = await Promise.all([
+        getUsersByIds(followerIds),
+        getUsersByIds(followingIds),
+      ]);
+
       return {
-        id: result.insertedId,
-        name: args.name,
-        username: args.username,
-        email: args.email,
+        ...formatUser(user),
+        followers,
+        followings,
       };
     },
     login: async (_, args) => {
@@ -67,8 +120,25 @@ const resolvers = {
       if (!isMatch) {
         throw new Error("Invalid username or password");
       }
-      const token = generateToken({ id: user._id, username: user.username });
+      const token = await generateToken({
+        id: user._id,
+        username: user.username,
+      });
       return { token, message: "Login successful" };
+    },
+  },
+  Mutation: {
+    register: async (_, args) => {
+      if (!args.name || !args.email || !args.username || !args.password) {
+        throw new Error("All field must be filled");
+      }
+      const result = await Users.createdUser(args);
+      return {
+        id: result.insertedId,
+        name: args.name,
+        username: args.username,
+        email: args.email,
+      };
     },
   },
 };

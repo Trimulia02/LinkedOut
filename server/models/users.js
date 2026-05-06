@@ -7,6 +7,16 @@ class Users {
     return dataBase.collection("users");
   }
   static async createdUser(user) {
+    if (!user?.username) {
+      throw new Error("Username must be filled");
+    }
+    if (!user?.email) {
+      throw new Error("Email must be filled");
+    }
+    if (!user?.password) {
+      throw new Error("Password must be filled");
+    }
+
     const emailExist = await this.collection().findOne({ email: user.email });
     if (emailExist) {
       throw new Error("Email already exist");
@@ -30,9 +40,26 @@ class Users {
     return result;
   }
   static async userFindById(id) {
-    const objectId = typeof id === "string" ? new ObjectId(id) : id;
+    let objectId;
+    try {
+      objectId = typeof id === "string" ? new ObjectId(id) : id;
+    } catch (err) {
+      throw new Error("Invalid user id");
+    }
     const user = await this.collection().findOne({ _id: objectId });
     return user;
+  }
+
+  static async searchByKeyword(keyword) {
+    if (!keyword) {
+      throw new Error("Keyword must be filled");
+    }
+    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escaped, "i");
+    const users = await this.collection()
+      .find({ $or: [{ name: regex }, { username: regex }] })
+      .toArray();
+    return users;
   }
   static async userFindByUsername(username) {
     const user = await this.collection().findOne({ username: username });

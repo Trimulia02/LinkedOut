@@ -14,14 +14,19 @@ const server = new ApolloServer({
 });
 
 async function startServer() {
+  await client.connect();
   const { url } = await startStandaloneServer(server, {
     listen: { port: 4000 },
     context: async ({ req }) => {
       const authHeader = req.headers.authorization;
       if (!authHeader) return { auth: null };
-      return {
-        auth: await authorization(req),
-      };
+      try {
+        return {
+          auth: await authorization(req),
+        };
+      } catch (err) {
+        return { auth: null };
+      }
     },
   });
   console.log(`Server ready at ${url}`);

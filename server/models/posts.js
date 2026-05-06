@@ -39,7 +39,10 @@ class Posts {
     return { insertedId: result.insertedId, ...payload };
   }
   static async getPosts() {
-    const posts = await this.collection().find().toArray();
+    const posts = await this.collection()
+      .find()
+      .sort({ createdAt: -1, _id: -1 })
+      .toArray();
     return posts;
   }
 
@@ -86,7 +89,50 @@ class Posts {
       { returnDocument: "after" },
     );
 
-    return result?.value;
+    if (!result) return null;
+    return result.value ?? result;
+  }
+
+  static async addLike(postId, username) {
+    let objectId;
+    try {
+      objectId = typeof postId === "string" ? new ObjectId(postId) : postId;
+    } catch (err) {
+      throw new Error("Invalid post id");
+    }
+
+    if (!username) {
+      throw new Error("Username must be filled");
+    }
+
+    const post = await this.collection().findOne({ _id: objectId });
+    if (!post) return null;
+
+    const alreadyLiked = Array.isArray(post.likes)
+      ? post.likes.some((like) => like?.username === username)
+      : false;
+    if (alreadyLiked) {
+      throw new Error("Already liked");
+    }
+
+    const now = new Date().toISOString();
+    const payload = {
+      username,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const result = await this.collection().findOneAndUpdate(
+      { _id: objectId },
+      {
+        $push: { likes: payload },
+        $set: { updatedAt: now },
+      },
+      { returnDocument: "after" },
+    );
+
+    if (!result) return null;
+    return result.value ?? result;
   }
 }
 module.exports = Posts;

@@ -1,4 +1,5 @@
 const Posts = require("../models/posts");
+const Users = require("../models/users");
 
 const typeDefs = `#graphql
 type Posts {
@@ -7,37 +8,40 @@ type Posts {
     tags: [String]
     imgUrl: String
     authorId: ID
+    author: Users
     comments: [Comments]
-    likes: [likes]
+    likes: [Likes]
     createdAt: String
     updatedAt: String
 }
 type Comments {
     content: String
     username: String
+    user: Users
     createdAt: String
     updatedAt: String
-},
-type likes {
+}
+type Likes {
     username: String
     createdAt: String
     updatedAt: String
 }
 type Query {
     getPosts: [Posts]
-  getPostById(id: ID!): Posts
+    getPostById(id: ID!): Posts
 }
 type Mutation {
-    createdPost(content:String, tags:[String], imgUrl:String, authorId: ID): Posts
-  commentPost(postId: ID!, content: String!): Posts
+    createdPost(content:String, tags:[String], imgUrl:String): Posts
+    commentPost(postId: ID!, content: String!): Posts
+    likePost(postId: ID!): Posts
 }
 `;
 
-function normalizePost(doc) {
+function formatPost(doc) {
   if (!doc) return null;
   const { _id, insertedId, ...rest } = doc;
-
   const id = insertedId || _id;
+
   return {
     id: id ? String(id) : null,
     ...rest,
@@ -47,11 +51,32 @@ function normalizePost(doc) {
   };
 }
 
+function formatUser(user) {
+  if (!user) return null;
+  const { _id, password, ...rest } = user;
+  return { id: _id ? String(_id) : null, ...rest };
+}
+
 const resolvers = {
+  Posts: {
+    author: async (parent) => {
+      if (!parent?.authorId) return null;
+      const user = await Users.userFindById(parent.authorId);
+      return formatUser(user);
+    },
+  },
+  Comments: {
+    user: async (parent) => {
+      const username = parent?.username;
+      if (!username) return null;
+      const user = await Users.userFindByUsername(username);
+      return formatUser(user);
+    },
+  },
   Query: {
     getPosts: async () => {
       const posts = await Posts.getPosts();
-      return posts.map(normalizePost);
+      return posts.map(formatPost);
     },
     getPostById: async (_, { id }) => {
       if (!id) {
@@ -61,17 +86,25 @@ const resolvers = {
       if (!post) {
         throw new Error("Post not found");
       }
-      return normalizePost(post);
+      return formatPost(post);
     },
   },
   Mutation: {
     createdPost: async (_, args, context) => {
-      const authorId = context?.auth?._id || args.authorId;
-      if (!args.content || !authorId) {
-        throw new Error("Content and authorId must be filled");
+      if (!context?.auth?._id) {
+        throw new Error("please login first");
       }
-      const created = await Posts.createdPost({ ...args, authorId });
-      return normalizePost(created);
+      if (!args.content) {
+        throw new Error("Content must be filled");
+      }
+
+      const created = await Posts.createdPost({
+        content: args.content,
+        tags: args.tags,
+        imgUrl: args.imgUrl,
+        authorId: context.auth._id,
+      });
+      return formatPost(created);
     },
     commentPost: async (_, { postId, content }, context) => {
       if (!context?.auth?.username) {
@@ -90,7 +123,22 @@ const resolvers = {
         throw new Error("Post not found");
       }
 
-      return normalizePost(updated);
+      return formatPost(updated);
+    },
+    likePost: async (_, { postId }, context) => {
+      if (!context?.auth?.username) {
+        throw new Error("please login first");
+      }
+      if (!postId) {
+        throw new Error("PostId must be filled");
+      }
+
+      const updated = await Posts.addLike(postId, context.auth.username);
+      if (!updated) {
+        throw new Error("Post not found");
+      }
+
+      return formatPost(updated);
     },
   },
 };

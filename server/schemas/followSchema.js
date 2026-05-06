@@ -14,28 +14,32 @@ type Query {
     getFollow: [Follow]
 }
 type Mutation {
-    createdFollow(followerId: ID, followingId: ID): Follow
+    createdFollow(followingId: ID!): Follow
     followUser(followingId: ID!): Follow
 }
 `;
 
-function normalizeFollow(doc) {
+function formatFollow(doc) {
   if (!doc) return null;
-  const { _id, insertedId, ...rest } = doc;
-  return { id: insertedId || _id, ...rest };
+  const { _id, insertedId, followerId, followingId, ...rest } = doc;
+  return {
+    id: insertedId || _id ? String(insertedId || _id) : null,
+    followerId: followerId ? String(followerId) : null,
+    followingId: followingId ? String(followingId) : null,
+    ...rest,
+  };
 }
 
 const resolvers = {
+  Query: {
+    getFollow: async () => {
+      const follows = await Follow.collection().find().toArray();
+      return follows.map(formatFollow);
+    },
+  },
   Mutation: {
-    createdFollow: async (_, args) => {
-      if (!args.followerId || !args.followingId) {
-        throw new Error("All field must be filled");
-      }
-      const result = await Follow.collection().insertOne(args);
-      return {
-        id: result.insertedId,
-        ...args,
-      };
+    createdFollow: async (_, { followingId }, context) => {
+      return await resolvers.Mutation.followUser(_, { followingId }, context);
     },
     followUser: async (_, { followingId }, context) => {
       if (!context?.auth?._id) {
@@ -74,7 +78,7 @@ const resolvers = {
       }
 
       const created = await Follow.createFollow(followerId, followingObjectId);
-      return normalizeFollow(created);
+      return formatFollow(created);
     },
   },
 };
