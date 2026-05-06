@@ -29,6 +29,7 @@ type Query {
 }
 type Mutation {
     createdPost(content:String, tags:[String], imgUrl:String, authorId: ID): Posts
+  commentPost(postId: ID!, content: String!): Posts
 }
 `;
 
@@ -71,6 +72,25 @@ const resolvers = {
       }
       const created = await Posts.createdPost({ ...args, authorId });
       return normalizePost(created);
+    },
+    commentPost: async (_, { postId, content }, context) => {
+      if (!context?.auth?.username) {
+        throw new Error("please login first");
+      }
+      if (!postId || !content) {
+        throw new Error("PostId and content must be filled");
+      }
+
+      const updated = await Posts.addComment(postId, {
+        content,
+        username: context.auth.username,
+      });
+
+      if (!updated) {
+        throw new Error("Post not found");
+      }
+
+      return normalizePost(updated);
     },
   },
 };

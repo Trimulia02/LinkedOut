@@ -53,5 +53,40 @@ class Posts {
     const post = await this.collection().findOne({ _id: objectId });
     return post;
   }
+
+  static async addComment(postId, comment) {
+    let objectId;
+    try {
+      objectId = typeof postId === "string" ? new ObjectId(postId) : postId;
+    } catch (err) {
+      throw new Error("Invalid post id");
+    }
+
+    if (!comment?.content) {
+      throw new Error("Comment content must be filled");
+    }
+    if (!comment?.username) {
+      throw new Error("Username must be filled");
+    }
+
+    const now = new Date().toISOString();
+    const payload = {
+      content: comment.content,
+      username: comment.username,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const result = await this.collection().findOneAndUpdate(
+      { _id: objectId },
+      {
+        $push: { comments: payload },
+        $set: { updatedAt: now },
+      },
+      { returnDocument: "after" },
+    );
+
+    return result?.value;
+  }
 }
 module.exports = Posts;
