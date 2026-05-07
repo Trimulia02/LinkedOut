@@ -1,12 +1,16 @@
 const Follow = require("../models/follow");
 const Users = require("../models/users");
-const { ObjectId } = require("mongodb");
+const { requireAuth } = require("../utils/auth");
+const { formatFollow } = require("../utils/formatters");
+const { toObjectId } = require("../utils/objectId");
 
 const typeDefs = `#graphql
 type Follow {
     id: ID
     followerId: ID
     followingId: ID
+    follower: Users
+    following: Users
     createdAt: String
     updatedAt: String
 }
@@ -19,21 +23,10 @@ type Mutation {
 }
 `;
 
-function formatFollow(doc) {
-  if (!doc) return null;
-  const { _id, insertedId, followerId, followingId, ...rest } = doc;
-  return {
-    id: insertedId || _id ? String(insertedId || _id) : null,
-    followerId: followerId ? String(followerId) : null,
-    followingId: followingId ? String(followingId) : null,
-    ...rest,
-  };
-}
-
 const resolvers = {
   Query: {
     getFollow: async () => {
-      const follows = await Follow.collection().find().toArray();
+      const follows = await Follow.findAllWithUsers();
       return follows.map(formatFollow);
     },
   },
@@ -42,42 +35,27 @@ const resolvers = {
       return await resolvers.Mutation.followUser(_, { followingId }, context);
     },
     followUser: async (_, { followingId }, context) => {
-      if (!context?.auth?._id) {
-        throw new Error("please login first");
-      }
+      const auth = requireAuth(context);
       if (!followingId) {
         throw new Error("FollowingId must be filled");
       }
-
-      const followerId = context.auth._id;
-      let followingObjectId;
-      try {
-        followingObjectId =
-          typeof followingId === "string"
-            ? new ObjectId(followingId)
-            : followingId;
-      } catch (err) {
-        throw new Error("Invalid followingId");
-      }
-
+      const followerId = auth._id;
+      const followingObjectId = toObjectId(followingId, "followingId");
       if (String(followerId) === String(followingObjectId)) {
         throw new Error("Cannot follow yourself");
       }
-
-      const targetUser = await Users.userFindById(followingObjectId);
+      const targetUser = await Users.findById(followingObjectId);
       if (!targetUser) {
         throw new Error("User not found");
       }
-
-      const existing = await Follow.findByFollowerAndFollowing(
+      const existing = await Follow.findByPair(
         followerId,
         followingObjectId,
       );
       if (existing) {
         throw new Error("Already followed");
       }
-
-      const created = await Follow.createFollow(followerId, followingObjectId);
+      const created = await Follow.create(followerId, followingObjectId);
       return formatFollow(created);
     },
   },

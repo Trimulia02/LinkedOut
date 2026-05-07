@@ -4,20 +4,21 @@ const Users = require("../models/users");
 async function authorization(req) {
   const authHeader = req.headers.authorization || "";
   if (!authHeader) {
-    throw new Error("please login first");
+    return null;
   }
   const [type, token] = authHeader.split(" ");
   if (type !== "Bearer" || !token) {
-    throw new Error("invalid token");
+    throw new Error("Invalid token");
   }
+
   try {
-    const decoded = await verifyToken(token);
-    const user = await Users.userFindById(decoded.id);
+    const decoded = verifyToken(token);
+    const user = await Users.findById(decoded.id);
     if (!user) {
       throw new Error("User not found");
     }
     return user;
-  } catch (err) {
+  } catch (error) {
     throw new Error("Invalid or expired token");
   }
 }

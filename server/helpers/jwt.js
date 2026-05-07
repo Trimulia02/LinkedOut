@@ -1,15 +1,19 @@
 const { sign, verify } = require("jsonwebtoken");
 
 const secretKey = process.env.JWT_SECRET;
-
-async function generateToken(payload) {
-  const token = await sign(payload, secretKey);
-  return token;
+function getSecretKey() {
+  if (!secretKey) {
+    throw new Error("JWT_SECRET is not defined");
+  }
+  return secretKey;
 }
 
-async function verifyToken(token) {
-  const decoded = await verify(token, secretKey);
-  return decoded;
+function generateToken(payload) {
+  return sign(payload, getSecretKey());
+}
+
+function verifyToken(token) {
+  return verify(token, getSecretKey());
 }
 
 module.exports = { generateToken, verifyToken };

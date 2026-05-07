@@ -1,69 +1,136 @@
 const { dataBase } = require("../config/mongo");
-const { ObjectId } = require("mongodb");
 const { hashPassword } = require("../helpers/bcrypt");
+const { toObjectId } = require("../utils/objectId");
+const {
+  isValidEmail,
+  requireString,
+} = require("../utils/validators");
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 class Users {
   static collection() {
     return dataBase.collection("users");
   }
-  static async createdUser(user) {
-    if (!user?.username) {
-      throw new Error("Username must be filled");
-    }
-    if (!user?.email) {
-      throw new Error("Email must be filled");
-    }
-    if (!user?.password) {
-      throw new Error("Password must be filled");
+
+  static async create(user) {
+    const name = requireString(user?.name, "Name must be filled");
+    const username = requireString(user?.username, "Username must be filled");
+    const email = requireString(user?.email, "Email must be filled")
+      .toLowerCase();
+    const password = requireString(user?.password, "Password must be filled");
+
+    if (!isValidEmail(email)) {
+      throw new Error("Invalid email format");
     }
 
-    const emailExist = await this.collection().findOne({ email: user.email });
+    if (password.length < 5) {
+      throw new Error("Password must be at least 5 characters");
+    }
+
+    const [emailExist, usernameExist] = await Promise.all([
+      this.collection().findOne({ email }),
+      this.collection().findOne({ username }),
+    ]);
+
     if (emailExist) {
       throw new Error("Email already exist");
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(user.email)) {
-      throw new Error("Invalid email format");
-    }
-    const usernameExist = await this.collection().findOne({
-      username: user.username,
-    });
+
     if (usernameExist) {
       throw new Error("Username already exist");
     }
-    if (user.password.length < 5) {
-      throw new Error("Password must be at least 5 characters");
-    }
-    const hashedPassword = await hashPassword(user.password);
-    user.password = hashedPassword;
-    const result = await this.collection().insertOne(user);
-    return result;
-  }
-  static async userFindById(id) {
-    let objectId;
-    try {
-      objectId = typeof id === "string" ? new ObjectId(id) : id;
-    } catch (err) {
-      throw new Error("Invalid user id");
-    }
-    const user = await this.collection().findOne({ _id: objectId });
-    return user;
+
+    const payload = {
+      name,
+      username,
+      email,
+      password: await hashPassword(password),
+    };
+    const result = await this.collection().insertOne(payload);
+
+    return {
+      insertedId: result.insertedId,
+      ...payload,
+    };
   }
 
-  static async searchByKeyword(keyword) {
-    if (!keyword) {
-      throw new Error("Keyword must be filled");
-    }
-    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  static async findById(id) {
+    const objectId = toObjectId(id, "user id");
+
+    return this.collection().findOne({ _id: objectId });
+  }
+
+  static async findProfileById(id) {
+    const objectId = toObjectId(id, "user id");
+
+    const [user] = await this.collection()
+      .aggregate([
+        { $match: { _id: objectId } },
+        {
+          $lookup: {
+            from: "follow",
+            localField: "_id",
+            foreignField: "followingId",
+            as: "followerLinks",
+          },
+        },
+        {
+          $lookup: {
+            from: "follow",
+            localField: "_id",
+            foreignField: "followerId",
+            as: "followingLinks",
+          },
+        },
+        {
+          $lookup: {
+            from: "users",
+            localField: "followerLinks.followerId",
+            foreignField: "_id",
+            as: "followers",
+          },
+        },
+        {
+          $lookup: {
+            from: "users",
+            localField: "followingLinks.followingId",
+            foreignField: "_id",
+            as: "followings",
+          },
+        },
+        {
+          $project: {
+            password: 0,
+            "followers.password": 0,
+            "followings.password": 0,
+            followerLinks: 0,
+            followingLinks: 0,
+          },
+        },
+      ])
+      .toArray();
+
+    return user || null;
+  }
+
+  static async search(keyword) {
+    const normalizedKeyword = requireString(keyword, "Keyword must be filled");
+    const escaped = escapeRegExp(normalizedKeyword);
     const regex = new RegExp(escaped, "i");
-    const users = await this.collection()
+
+    return this.collection()
       .find({ $or: [{ name: regex }, { username: regex }] })
       .toArray();
-    return users;
   }
-  static async userFindByUsername(username) {
-    const user = await this.collection().findOne({ username: username });
-    return user;
+
+  static async findByUsername(username) {
+    const normalizedUsername = requireString(username, "Username must be filled");
+
+    return this.collection().findOne({ username: normalizedUsername });
   }
 }
+
 module.exports = Users;
