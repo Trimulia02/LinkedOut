@@ -1,5 +1,5 @@
 const { dataBase } = require("../config/mongo");
-const { toObjectId } = require("../utils/objectId");
+const { ObjectId } = require("mongodb");
 
 class Follow {
   static collection() {
@@ -49,23 +49,17 @@ class Follow {
   }
 
   static async findByPair(followerId, followingId) {
-    const followerObjectId = toObjectId(followerId, "followerId");
-    const followingObjectId = toObjectId(followingId, "followingId");
-
     return this.collection().findOne({
-      followerId: followerObjectId,
-      followingId: followingObjectId,
+      followerId: new ObjectId(String(followerId)),
+      followingId: new ObjectId(String(followingId)),
     });
   }
 
   static async create(followerId, followingId) {
-    const followerObjectId = toObjectId(followerId, "followerId");
-    const followingObjectId = toObjectId(followingId, "followingId");
-
     const now = new Date().toISOString();
     const payload = {
-      followerId: followerObjectId,
-      followingId: followingObjectId,
+      followerId: new ObjectId(String(followerId)),
+      followingId: new ObjectId(String(followingId)),
       createdAt: now,
       updatedAt: now,
     };

@@ -1,10 +1,5 @@
 const { dataBase } = require("../config/mongo");
-const { toObjectId } = require("../utils/objectId");
-const {
-  requireString,
-  sanitizeString,
-  sanitizeStringArray,
-} = require("../utils/validators");
+const { ObjectId } = require("mongodb");
 
 function unwrapDocument(result) {
   return result?.value ?? result ?? null;
@@ -16,15 +11,22 @@ class Posts {
   }
 
   static async create(post) {
-    const content = requireString(post?.content, "Content must be filled");
-    const authorId = toObjectId(post?.authorId, "authorId");
+    if (!post?.content) {
+      throw new Error("Content must be filled");
+    }
+
+    if (!post?.authorId) {
+      throw new Error("AuthorId must be filled");
+    }
 
     const now = new Date().toISOString();
     const payload = {
-      content,
-      tags: sanitizeStringArray(post?.tags),
-      imgUrl: sanitizeString(post?.imgUrl) || null,
-      authorId,
+      content: post.content.trim(),
+      tags: Array.isArray(post.tags)
+        ? post.tags.map((tag) => String(tag).trim()).filter(Boolean)
+        : [],
+      imgUrl: post.imgUrl ? String(post.imgUrl).trim() : null,
+      authorId: new ObjectId(String(post.authorId)),
       comments: [],
       likes: [],
       createdAt: post.createdAt || now,
@@ -67,11 +69,9 @@ class Posts {
   }
 
   static async findById(id) {
-    const objectId = toObjectId(id, "post id");
-
     const [post] = await this.collection()
       .aggregate([
-        { $match: { _id: objectId } },
+        { $match: { _id: new ObjectId(String(id)) } },
         {
           $lookup: {
             from: "users",
@@ -148,24 +148,25 @@ class Posts {
   }
 
   static async addComment(postId, comment) {
-    const objectId = toObjectId(postId, "post id");
-    const content = requireString(
-      comment?.content,
-      "Comment content must be filled",
-    );
-    const username = requireString(comment?.username, "Username must be filled");
+    if (!comment?.content) {
+      throw new Error("Comment content must be filled");
+    }
+
+    if (!comment?.username) {
+      throw new Error("Username must be filled");
+    }
 
     const now = new Date().toISOString();
     const payload = {
-      content,
-      username,
+      content: comment.content.trim(),
+      username: comment.username.trim(),
       createdAt: now,
       updatedAt: now,
     };
 
     return unwrapDocument(
       await this.collection().findOneAndUpdate(
-        { _id: objectId },
+        { _id: new ObjectId(String(postId)) },
         {
           $push: { comments: payload },
           $set: { updatedAt: now },
@@ -176,8 +177,11 @@ class Posts {
   }
 
   static async addLike(postId, username) {
-    const objectId = toObjectId(postId, "post id");
-    const normalizedUsername = requireString(username, "Username must be filled");
+    if (!username) {
+      throw new Error("Username must be filled");
+    }
+
+    const normalizedUsername = username.trim();
 
     const now = new Date().toISOString();
     const payload = {
@@ -189,7 +193,7 @@ class Posts {
     const updatedPost = unwrapDocument(
       await this.collection().findOneAndUpdate(
         {
-          _id: objectId,
+          _id: new ObjectId(String(postId)),
           likes: {
             $not: {
               $elemMatch: { username: normalizedUsername },
@@ -209,14 +213,13 @@ class Posts {
     }
 
     const post = await this.collection().findOne(
-      { _id: objectId },
+      { _id: new ObjectId(String(postId)) },
       { projection: { _id: 1 } },
     );
 
     if (!post) {
       return null;
     }
-
     throw new Error("Already liked");
   }
 }

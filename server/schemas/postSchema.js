@@ -1,8 +1,8 @@
 const Posts = require("../models/posts");
 const Users = require("../models/users");
-const { requireAuth } = require("../utils/auth");
-const { formatPost, formatUser } = require("../utils/formatters");
-const { requireString } = require("../utils/validators");
+const redis = require("../config/redis");
+
+const POSTS_CACHE_KEY = "posts:all";
 
 const typeDefs = `#graphql
 type Posts {
@@ -40,6 +40,38 @@ type Mutation {
 }
 `;
 
+function formatUser(user) {
+  if (!user) {
+    return null;
+  }
+
+  return {
+    id: user._id ? String(user._id) : String(user.insertedId),
+    name: user.name,
+    username: user.username,
+    email: user.email,
+  };
+}
+
+function formatPost(post) {
+  if (!post) {
+    return null;
+  }
+
+  return {
+    id: post._id ? String(post._id) : String(post.insertedId),
+    content: post.content,
+    tags: Array.isArray(post.tags) ? post.tags : [],
+    imgUrl: post.imgUrl,
+    authorId: post.authorId ? String(post.authorId) : null,
+    author: post.author ? formatUser(post.author) : null,
+    comments: Array.isArray(post.comments) ? post.comments : [],
+    likes: Array.isArray(post.likes) ? post.likes : [],
+    createdAt: post.createdAt,
+    updatedAt: post.updatedAt,
+  };
+}
+
 const resolvers = {
   Posts: {
     author: async (parent) => {
@@ -68,8 +100,26 @@ const resolvers = {
   },
   Query: {
     getPosts: async () => {
+      let cached = null;
+
+      if (redis) {
+        try {
+          cached = await redis.get(POSTS_CACHE_KEY);
+        } catch (error) {}
+      }
+      if (cached) {
+        return JSON.parse(cached);
+      }
       const posts = await Posts.findAll();
-      return posts.map(formatPost);
+      const formatted = posts.map(formatPost);
+
+      if (redis) {
+        try {
+          await redis.set(POSTS_CACHE_KEY, JSON.stringify(formatted));
+        } catch (error) {}
+      }
+
+      return formatted;
     },
     getPostById: async (_, { id }) => {
       if (!id) {
@@ -84,46 +134,82 @@ const resolvers = {
   },
   Mutation: {
     createdPost: async (_, args, context) => {
-      const auth = requireAuth(context);
-      const content = requireString(args.content, "Content must be filled");
+      if (!context?.auth?._id) {
+        throw new Error("please login first");
+      }
+
+      if (!args.content) {
+        throw new Error("Content must be filled");
+      }
 
       const created = await Posts.create({
-        content,
+        content: args.content,
         tags: args.tags,
         imgUrl: args.imgUrl,
-        authorId: auth._id,
+        authorId: context.auth._id,
       });
+
+      if (redis) {
+        try {
+          await redis.del(POSTS_CACHE_KEY);
+        } catch (error) {}
+      }
+
       return formatPost(created);
     },
 
     commentPost: async (_, { postId, content }, context) => {
-      const auth = requireAuth(context);
+      if (!context?.auth?.username) {
+        throw new Error("please login first");
+      }
+
       if (!postId) {
         throw new Error("PostId must be filled");
       }
-      const normalizedContent = requireString(
-        content,
-        "Content must be filled",
-      );
+
+      if (!content) {
+        throw new Error("Content must be filled");
+      }
+
       const updated = await Posts.addComment(postId, {
-        content: normalizedContent,
-        username: auth.username,
+        content,
+        username: context.auth.username,
       });
+
       if (!updated) {
         throw new Error("Post not found");
       }
+
+      if (redis) {
+        try {
+          await redis.del(POSTS_CACHE_KEY);
+        } catch (error) {}
+      }
+
       return formatPost(updated);
     },
 
     likePost: async (_, { postId }, context) => {
-      const auth = requireAuth(context);
+      if (!context?.auth?.username) {
+        throw new Error("please login first");
+      }
+
       if (!postId) {
         throw new Error("PostId must be filled");
       }
-      const updated = await Posts.addLike(postId, auth.username);
+
+      const updated = await Posts.addLike(postId, context.auth.username);
+
       if (!updated) {
         throw new Error("Post not found");
       }
+
+      if (redis) {
+        try {
+          await redis.del(POSTS_CACHE_KEY);
+        } catch (error) {}
+      }
+
       return formatPost(updated);
     },
   },

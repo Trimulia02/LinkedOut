@@ -1,8 +1,6 @@
 const Users = require("../models/users");
 const { comparePassword } = require("../helpers/bcrypt");
 const { generateToken } = require("../helpers/jwt");
-const { formatUser } = require("../utils/formatters");
-const { requireFields } = require("../utils/validators");
 
 const typeDefs = `#graphql
 type Users {
@@ -35,14 +33,27 @@ type Mutation {
 }
 `;
 
+function formatUser(user) {
+  if (!user) {
+    return null;
+  }
+
+  return {
+    id: user._id ? String(user._id) : String(user.insertedId),
+    name: user.name,
+    username: user.username,
+    email: user.email,
+  };
+}
+
 const resolvers = {
   Query: {
     getUserByUsername: async (_, { username }) => {
-      const [normalizedUsername] = requireFields(
-        [username],
-        "Username must be filled",
-      );
-      const user = await Users.findByUsername(normalizedUsername);
+      if (!username) {
+        throw new Error("Username must be filled");
+      }
+
+      const user = await Users.findByUsername(username);
 
       if (!user) {
         throw new Error("User not found");
@@ -73,17 +84,17 @@ const resolvers = {
       };
     },
     login: async (_, args) => {
-      const [username, password] = requireFields([
-        args.username,
-        args.password,
-      ]);
-      const user = await Users.findByUsername(username);
+      if (!args.username || !args.password) {
+        throw new Error("All field must be filled");
+      }
+
+      const user = await Users.findByUsername(args.username);
 
       if (!user) {
         throw new Error("Invalid username or password");
       }
 
-      const isMatch = await comparePassword(password, user.password);
+      const isMatch = await comparePassword(args.password, user.password);
 
       if (!isMatch) {
         throw new Error("Invalid username or password");
@@ -99,13 +110,11 @@ const resolvers = {
   },
   Mutation: {
     register: async (_, args) => {
-      const [name, username, email, password] = requireFields([
-        args.name,
-        args.username,
-        args.email,
-        args.password,
-      ]);
-      const user = await Users.create({ name, username, email, password });
+      if (!args.name || !args.username || !args.email || !args.password) {
+        throw new Error("All field must be filled");
+      }
+
+      const user = await Users.create(args);
 
       return formatUser(user);
     },

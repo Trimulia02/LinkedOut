@@ -1,10 +1,6 @@
 const { dataBase } = require("../config/mongo");
+const { ObjectId } = require("mongodb");
 const { hashPassword } = require("../helpers/bcrypt");
-const { toObjectId } = require("../utils/objectId");
-const {
-  isValidEmail,
-  requireString,
-} = require("../utils/validators");
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -16,13 +12,33 @@ class Users {
   }
 
   static async create(user) {
-    const name = requireString(user?.name, "Name must be filled");
-    const username = requireString(user?.username, "Username must be filled");
-    const email = requireString(user?.email, "Email must be filled")
-      .toLowerCase();
-    const password = requireString(user?.password, "Password must be filled");
+    if (!user?.name || !user?.username || !user?.email || !user?.password) {
+      throw new Error("All field must be filled");
+    }
 
-    if (!isValidEmail(email)) {
+    const name = user.name.trim();
+    const username = user.username.trim();
+    const email = user.email.trim().toLowerCase();
+    const password = user.password.trim();
+
+    if (!name) {
+      throw new Error("Name must be filled");
+    }
+
+    if (!username) {
+      throw new Error("Username must be filled");
+    }
+
+    if (!email) {
+      throw new Error("Email must be filled");
+    }
+
+    if (!password) {
+      throw new Error("Password must be filled");
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
       throw new Error("Invalid email format");
     }
 
@@ -58,17 +74,13 @@ class Users {
   }
 
   static async findById(id) {
-    const objectId = toObjectId(id, "user id");
-
-    return this.collection().findOne({ _id: objectId });
+    return this.collection().findOne({ _id: new ObjectId(String(id)) });
   }
 
   static async findProfileById(id) {
-    const objectId = toObjectId(id, "user id");
-
     const [user] = await this.collection()
       .aggregate([
-        { $match: { _id: objectId } },
+        { $match: { _id: new ObjectId(String(id)) } },
         {
           $lookup: {
             from: "follow",
@@ -117,8 +129,11 @@ class Users {
   }
 
   static async search(keyword) {
-    const normalizedKeyword = requireString(keyword, "Keyword must be filled");
-    const escaped = escapeRegExp(normalizedKeyword);
+    if (!keyword) {
+      throw new Error("Keyword must be filled");
+    }
+
+    const escaped = escapeRegExp(keyword.trim());
     const regex = new RegExp(escaped, "i");
 
     return this.collection()
@@ -127,9 +142,11 @@ class Users {
   }
 
   static async findByUsername(username) {
-    const normalizedUsername = requireString(username, "Username must be filled");
+    if (!username) {
+      throw new Error("Username must be filled");
+    }
 
-    return this.collection().findOne({ username: normalizedUsername });
+    return this.collection().findOne({ username: username.trim() });
   }
 }
 
