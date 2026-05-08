@@ -35,7 +35,7 @@ const getTimeLabel = (timestamp) => {
   return `${diffDays}d`;
 };
 
-function FeedCard({ post }) {
+function FeedCard({ post, onPress }) {
   const author = demoAccounts.find((account) => account.id === post.authorId);
 
   if (!author) {
@@ -43,7 +43,13 @@ function FeedCard({ post }) {
   }
 
   return (
-    <View style={styles.postCard}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.postCard,
+        pressed ? styles.postCardPressed : null,
+      ]}
+    >
       <View style={styles.postHeader}>
         <View style={[styles.postAvatar, { backgroundColor: author.accent }]}>
           <Text style={styles.postAvatarText}>{author.initials}</Text>
@@ -70,7 +76,7 @@ function FeedCard({ post }) {
         <Text style={styles.actionText}>Repost</Text>
         <Text style={styles.actionText}>Send</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -114,17 +120,6 @@ export default function Home() {
             Share your insight today,{" "}
             {activeUser?.name?.split(" ")[0] || "friend"}.
           </Text>
-          <View style={styles.composerActions}>
-            <View style={styles.composerChip}>
-              <Text style={styles.composerChipText}>Photo</Text>
-            </View>
-            <View style={styles.composerChip}>
-              <Text style={styles.composerChipText}>Video</Text>
-            </View>
-            <View style={styles.composerChip}>
-              <Text style={styles.composerChipText}>Article</Text>
-            </View>
-          </View>
           <Pressable
             onPress={() => navigation.navigate("CreatedPost")}
             style={({ pressed }) => [
@@ -137,7 +132,11 @@ export default function Home() {
         </View>
 
         {demoPosts.map((post) => (
-          <FeedCard key={post.id} post={post} />
+          <FeedCard
+            key={post.id}
+            post={post}
+            onPress={() => navigation.navigate("PostDetail", { postId: post.id })}
+          />
         ))}
 
         <Pressable
@@ -258,6 +257,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginTop: 16,
     padding: 18,
+  },
+  postCardPressed: {
+    opacity: 0.92,
   },
   postHeader: {
     alignItems: "center",

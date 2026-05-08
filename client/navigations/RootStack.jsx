@@ -7,6 +7,7 @@ import Home from "../screens/Home";
 import Login from "../screens/Login";
 import Register from "../screens/Register";
 import CreatedPost from "../screens/CreatedPost";
+import PostDetail from "../screens/PostDetail";
 import LinkedOutBrand from "../components/LinkedOutBrand";
 
 const Stack = createNativeStackNavigator();
@@ -46,6 +47,7 @@ export default function RootStack() {
           <>
             <Stack.Screen name="Home" component={Home} />
             <Stack.Screen name="CreatedPost" component={CreatedPost} />
+            <Stack.Screen name="PostDetail" component={PostDetail} />
           </>
         ) : (
           <>
