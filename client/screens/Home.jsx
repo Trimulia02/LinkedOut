@@ -113,6 +113,15 @@ export default function Home() {
             You are viewing a LinkedOut demo feed with two sample posts to make
             the experience feel more complete.
           </Text>
+          <Pressable
+            onPress={() => navigation.navigate("Search")}
+            style={({ pressed }) => [
+              styles.searchButton,
+              pressed ? styles.searchButtonPressed : null,
+            ]}
+          >
+            <Text style={styles.searchButtonText}>Search people</Text>
+          </Pressable>
         </View>
 
         <View style={styles.composerCard}>
@@ -135,7 +144,9 @@ export default function Home() {
           <FeedCard
             key={post.id}
             post={post}
-            onPress={() => navigation.navigate("PostDetail", { postId: post.id })}
+            onPress={() =>
+              navigation.navigate("PostDetail", { postId: post.id })
+            }
           />
         ))}
 
@@ -205,6 +216,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 22,
     marginTop: 10,
+  },
+  searchButton: {
+    alignItems: "center",
+    backgroundColor: "#E7F3FF",
+    borderRadius: 999,
+    marginTop: 16,
+    paddingVertical: 10,
+  },
+  searchButtonPressed: {
+    opacity: 0.9,
+  },
+  searchButtonText: {
+    color: "#0A66C2",
+    fontSize: 12,
+    fontWeight: "800",
   },
   composerCard: {
     backgroundColor: "#FFFFFF",
