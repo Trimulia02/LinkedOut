@@ -5,6 +5,35 @@ import LinkedOutBrand from "../components/LinkedOutBrand";
 import { AuthContext } from "../contexts/AuthContext";
 import { demoAccounts, demoPosts } from "../data/dummyData";
 
+const getTimeLabel = (timestamp) => {
+  if (!timestamp) {
+    return "";
+  }
+
+  const createdAt = new Date(timestamp).getTime();
+  if (Number.isNaN(createdAt)) {
+    return "";
+  }
+
+  const diffMinutes = Math.max(0, Math.floor((Date.now() - createdAt) / 60000));
+
+  if (diffMinutes < 1) {
+    return "now";
+  }
+
+  if (diffMinutes < 60) {
+    return `${diffMinutes}m`;
+  }
+
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return `${diffHours}h`;
+  }
+
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays}d`;
+};
+
 function FeedCard({ post }) {
   const author = demoAccounts.find((account) => account.id === post.authorId);
 
@@ -20,18 +49,18 @@ function FeedCard({ post }) {
         </View>
         <View style={styles.postMeta}>
           <Text style={styles.postAuthor}>{author.name}</Text>
-          <Text style={styles.postRole}>{author.role}</Text>
-          <Text style={styles.postTime}>
-            {post.timeLabel} • {post.audience}
-          </Text>
+          <Text style={styles.postRole}>@{author.username}</Text>
+          <Text style={styles.postTime}>{getTimeLabel(post.createdAt)}</Text>
         </View>
       </View>
 
       <Text style={styles.postContent}>{post.content}</Text>
 
       <View style={styles.postStats}>
-        <Text style={styles.postStatsText}>{post.likes} likes</Text>
-        <Text style={styles.postStatsText}>{post.comments} comments</Text>
+        <Text style={styles.postStatsText}>{post.likes.length} likes</Text>
+        <Text style={styles.postStatsText}>
+          {post.comments.length} comments
+        </Text>
       </View>
 
       <View style={styles.actionRow}>
@@ -70,17 +99,18 @@ export default function Home() {
         <View style={styles.welcomeCard}>
           <Text style={styles.previewLabel}>Preview Mode</Text>
           <Text style={styles.welcomeTitle}>
-            Halo, {activeUser?.name || "LinkedOut Member"}
+            Hello, {activeUser?.name || "LinkedOut Member"}
           </Text>
           <Text style={styles.welcomeSubtitle}>
-            Kamu sedang melihat feed demo LinkedOut dengan dua post dummy supaya
-            tampilan login tadi terasa lebih hidup.
+            You are viewing a LinkedOut demo feed with two sample posts to make
+            the experience feel more complete.
           </Text>
         </View>
 
         <View style={styles.composerCard}>
           <Text style={styles.composerPrompt}>
-            Bagikan insight hari ini, {activeUser?.name?.split(" ")[0] || "teman"}.
+            Share your insight today,{" "}
+            {activeUser?.name?.split(" ")[0] || "friend"}.
           </Text>
           <View style={styles.composerActions}>
             <View style={styles.composerChip}>
@@ -106,7 +136,7 @@ export default function Home() {
             pressed ? styles.signOutButtonPressed : null,
           ]}
         >
-          <Text style={styles.signOutText}>Keluar dari preview</Text>
+          <Text style={styles.signOutText}>Exit preview</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

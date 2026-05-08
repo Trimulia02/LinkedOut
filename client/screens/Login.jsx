@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
 import { AuthContext } from "../contexts/AuthContext";
 import LinkedOutBrand from "../components/LinkedOutBrand";
 import { demoAccounts } from "../data/dummyData";
@@ -31,13 +32,10 @@ function DemoAccountCard({ account, onAutoLogin, onFillForm }) {
         </View>
         <View style={styles.demoMeta}>
           <Text style={styles.demoName}>{account.name}</Text>
-          <Text style={styles.demoRole}>
-            {account.role} • {account.username}
-          </Text>
+          <Text style={styles.demoRole}>@{account.username}</Text>
         </View>
       </View>
 
-      <Text style={styles.demoHeadline}>{account.headline}</Text>
       <Text style={styles.demoCredential}>{account.email}</Text>
       <Text style={styles.demoCredential}>Password: {account.password}</Text>
 
@@ -49,7 +47,7 @@ function DemoAccountCard({ account, onAutoLogin, onFillForm }) {
             pressed ? styles.secondaryActionPressed : null,
           ]}
         >
-          <Text style={styles.secondaryActionText}>Isi form</Text>
+          <Text style={styles.secondaryActionText}>Fill form</Text>
         </Pressable>
         <Pressable
           onPress={() => onAutoLogin(account)}
@@ -58,7 +56,7 @@ function DemoAccountCard({ account, onAutoLogin, onFillForm }) {
             pressed ? styles.primaryActionPressed : null,
           ]}
         >
-          <Text style={styles.primaryActionText}>Masuk cepat</Text>
+          <Text style={styles.primaryActionText}>Quick sign-in</Text>
         </Pressable>
       </View>
     </View>
@@ -67,12 +65,13 @@ function DemoAccountCard({ account, onAutoLogin, onFillForm }) {
 
 export default function Login() {
   const { signIn } = useContext(AuthContext);
-  const [email, setEmail] = useState("");
+  const navigation = useNavigation();
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fillForm = (account) => {
-    setEmail(account.email);
+    setUsername(account.username);
     setPassword(account.password);
   };
 
@@ -85,7 +84,10 @@ export default function Login() {
       setIsSubmitting(true);
       await signIn(account);
     } catch (error) {
-      Alert.alert("Login gagal", "Demo session belum bisa dibuka. Coba lagi.");
+      Alert.alert(
+        "Sign-in failed",
+        "Demo session is not available yet. Try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -96,18 +98,18 @@ export default function Login() {
       return;
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedUsername = username.trim().toLowerCase();
 
     const matchedAccount = demoAccounts.find(
       (account) =>
-        account.email.toLowerCase() === normalizedEmail &&
-        account.password === password
+        account.username.toLowerCase() === normalizedUsername &&
+        account.password === password,
     );
 
     if (!matchedAccount) {
       Alert.alert(
-        "Akun demo tidak ditemukan",
-        "Gunakan salah satu akun dummy LinkedOut di bawah untuk masuk."
+        "Demo account not found",
+        "Use one of the demo LinkedOut accounts below to sign in.",
       );
       return;
     }
@@ -118,9 +120,13 @@ export default function Login() {
   const handleJoinPreview = () => {
     fillForm(demoAccounts[0]);
     Alert.alert(
-      "Preview LinkedOut siap",
-      "Saya sudah isi form dengan akun dummy pertama. Tinggal tap Sign in."
+      "LinkedOut preview ready",
+      "The form is filled with the first demo account. Tap Sign in.",
     );
+  };
+
+  const handleRegister = () => {
+    navigation.navigate("Register");
   };
 
   return (
@@ -139,31 +145,27 @@ export default function Login() {
 
           <View style={styles.heroBlock}>
             <LinkedOutBrand />
-            <Text style={styles.heroTitle}>Masuk ke jaringan profesionalmu.</Text>
-            <Text style={styles.heroSubtitle}>
-              Tampilan ini sengaja dibuat dekat dengan vibe LinkedIn, tapi dengan
-              identitas baru bernama LinkedOut.
+            <Text style={styles.heroTitle}>
+              Sign in to your professional network.
             </Text>
           </View>
 
           <View style={styles.formCard}>
             <Text style={styles.cardTitle}>Welcome back</Text>
             <Text style={styles.cardSubtitle}>
-              Sign in untuk lihat preview feed dan dua dummy post yang sudah
-              disiapkan.
+              Sign in to view the preview feed and the two demo posts.
             </Text>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Email</Text>
+              <Text style={styles.inputLabel}>Username</Text>
               <TextInput
                 autoCapitalize="none"
                 autoCorrect={false}
-                keyboardType="email-address"
-                onChangeText={setEmail}
-                placeholder="nama@linkedout.dev"
+                onChangeText={setUsername}
+                placeholder="username"
                 placeholderTextColor="#94A3B8"
                 style={styles.input}
-                value={email}
+                value={username}
               />
             </View>
 
@@ -171,7 +173,7 @@ export default function Login() {
               <Text style={styles.inputLabel}>Password</Text>
               <TextInput
                 onChangeText={setPassword}
-                placeholder="Masukkan password"
+                placeholder="Enter your password"
                 placeholderTextColor="#94A3B8"
                 secureTextEntry
                 style={styles.input}
@@ -192,26 +194,13 @@ export default function Login() {
               </Text>
             </Pressable>
 
-            <Pressable onPress={handleJoinPreview} style={styles.joinButton}>
-              <Text style={styles.joinButtonText}>Join LinkedOut</Text>
+            <Pressable onPress={handleJoinPreview} style={styles.secondaryLink}>
+              <Text style={styles.secondaryLinkText}>Use a demo account</Text>
             </Pressable>
-          </View>
 
-          <View style={styles.demoSection}>
-            <Text style={styles.sectionEyebrow}>2 Dummy Accounts</Text>
-            <Text style={styles.sectionTitle}>Pilih akun demo untuk preview</Text>
-            <Text style={styles.sectionSubtitle}>
-              Tap card untuk isi form, atau langsung masuk cepat tanpa backend.
-            </Text>
-
-            {demoAccounts.map((account) => (
-              <DemoAccountCard
-                account={account}
-                key={account.id}
-                onAutoLogin={signInWithAccount}
-                onFillForm={fillForm}
-              />
-            ))}
+            <Pressable onPress={handleRegister} style={styles.joinButton}>
+              <Text style={styles.joinButtonText}>Create account</Text>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -324,12 +313,22 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.99 }],
   },
   loginButtonDisabled: {
+    marginTop: 18,
     opacity: 0.7,
   },
   loginButtonText: {
     color: "#FFFFFF",
     fontSize: 15,
     fontWeight: "800",
+  },
+  secondaryLink: {
+    alignItems: "center",
+    marginTop: 16,
+  },
+  secondaryLinkText: {
+    color: "#0A66C2",
+    fontSize: 13,
+    fontWeight: "700",
   },
   joinButton: {
     alignItems: "center",
