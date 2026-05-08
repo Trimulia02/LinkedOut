@@ -6,6 +6,7 @@ import { AuthContext } from "../contexts/AuthContext";
 import Home from "../screens/Home";
 import Login from "../screens/Login";
 import Register from "../screens/Register";
+import CreatedPost from "../screens/CreatedPost";
 import LinkedOutBrand from "../components/LinkedOutBrand";
 
 const Stack = createNativeStackNavigator();
@@ -42,7 +43,10 @@ export default function RootStack() {
         }}
       >
         {isSignedIn ? (
-          <Stack.Screen name="Home" component={Home} />
+          <>
+            <Stack.Screen name="Home" component={Home} />
+            <Stack.Screen name="CreatedPost" component={CreatedPost} />
+          </>
         ) : (
           <>
             <Stack.Screen name="Login" component={Login} />

@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
 import LinkedOutBrand from "../components/LinkedOutBrand";
 import { AuthContext } from "../contexts/AuthContext";
 import { demoAccounts, demoPosts } from "../data/dummyData";
@@ -75,6 +76,7 @@ function FeedCard({ post }) {
 
 export default function Home() {
   const { activeUser, signOut } = useContext(AuthContext);
+  const navigation = useNavigation();
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
@@ -123,6 +125,15 @@ export default function Home() {
               <Text style={styles.composerChipText}>Article</Text>
             </View>
           </View>
+          <Pressable
+            onPress={() => navigation.navigate("CreatedPost")}
+            style={({ pressed }) => [
+              styles.composerButton,
+              pressed ? styles.composerButtonPressed : null,
+            ]}
+          >
+            <Text style={styles.composerButtonText}>Create post</Text>
+          </Pressable>
         </View>
 
         {demoPosts.map((post) => (
@@ -224,6 +235,21 @@ const styles = StyleSheet.create({
     color: "#0A66C2",
     fontSize: 12,
     fontWeight: "700",
+  },
+  composerButton: {
+    alignItems: "center",
+    backgroundColor: "#0A66C2",
+    borderRadius: 999,
+    marginTop: 16,
+    paddingVertical: 12,
+  },
+  composerButtonPressed: {
+    opacity: 0.9,
+  },
+  composerButtonText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "800",
   },
   postCard: {
     backgroundColor: "#FFFFFF",
