@@ -1,20 +1,17 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { NavigationContainer } from "@react-navigation/native";
+import RootStack from "./navigations/RootStack";
+import { ApolloProvider } from "@apollo/client/react";
+import client from "./config/apollo";
+import AuthProvider from "./contexts/AuthContext";
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Hallo Dunia!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <AuthProvider>
+      <ApolloProvider client={client}>
+        <NavigationContainer>
+          <RootStack />
+        </NavigationContainer>
+      </ApolloProvider>
+    </AuthProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

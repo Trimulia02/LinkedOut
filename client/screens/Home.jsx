@@ -1,0 +1,286 @@
+import { useContext } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import LinkedOutBrand from "../components/LinkedOutBrand";
+import { AuthContext } from "../contexts/AuthContext";
+import { demoAccounts, demoPosts } from "../data/dummyData";
+
+function FeedCard({ post }) {
+  const author = demoAccounts.find((account) => account.id === post.authorId);
+
+  if (!author) {
+    return null;
+  }
+
+  return (
+    <View style={styles.postCard}>
+      <View style={styles.postHeader}>
+        <View style={[styles.postAvatar, { backgroundColor: author.accent }]}>
+          <Text style={styles.postAvatarText}>{author.initials}</Text>
+        </View>
+        <View style={styles.postMeta}>
+          <Text style={styles.postAuthor}>{author.name}</Text>
+          <Text style={styles.postRole}>{author.role}</Text>
+          <Text style={styles.postTime}>
+            {post.timeLabel} • {post.audience}
+          </Text>
+        </View>
+      </View>
+
+      <Text style={styles.postContent}>{post.content}</Text>
+
+      <View style={styles.postStats}>
+        <Text style={styles.postStatsText}>{post.likes} likes</Text>
+        <Text style={styles.postStatsText}>{post.comments} comments</Text>
+      </View>
+
+      <View style={styles.actionRow}>
+        <Text style={styles.actionText}>Like</Text>
+        <Text style={styles.actionText}>Comment</Text>
+        <Text style={styles.actionText}>Repost</Text>
+        <Text style={styles.actionText}>Send</Text>
+      </View>
+    </View>
+  );
+}
+
+export default function Home() {
+  const { activeUser, signOut } = useContext(AuthContext);
+
+  return (
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <LinkedOutBrand compact />
+          <View
+            style={[
+              styles.viewerAvatar,
+              { backgroundColor: activeUser?.accent || "#0A66C2" },
+            ]}
+          >
+            <Text style={styles.viewerAvatarText}>
+              {activeUser?.initials || "LO"}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.welcomeCard}>
+          <Text style={styles.previewLabel}>Preview Mode</Text>
+          <Text style={styles.welcomeTitle}>
+            Halo, {activeUser?.name || "LinkedOut Member"}
+          </Text>
+          <Text style={styles.welcomeSubtitle}>
+            Kamu sedang melihat feed demo LinkedOut dengan dua post dummy supaya
+            tampilan login tadi terasa lebih hidup.
+          </Text>
+        </View>
+
+        <View style={styles.composerCard}>
+          <Text style={styles.composerPrompt}>
+            Bagikan insight hari ini, {activeUser?.name?.split(" ")[0] || "teman"}.
+          </Text>
+          <View style={styles.composerActions}>
+            <View style={styles.composerChip}>
+              <Text style={styles.composerChipText}>Photo</Text>
+            </View>
+            <View style={styles.composerChip}>
+              <Text style={styles.composerChipText}>Video</Text>
+            </View>
+            <View style={styles.composerChip}>
+              <Text style={styles.composerChipText}>Article</Text>
+            </View>
+          </View>
+        </View>
+
+        {demoPosts.map((post) => (
+          <FeedCard key={post.id} post={post} />
+        ))}
+
+        <Pressable
+          onPress={signOut}
+          style={({ pressed }) => [
+            styles.signOutButton,
+            pressed ? styles.signOutButtonPressed : null,
+          ]}
+        >
+          <Text style={styles.signOutText}>Keluar dari preview</Text>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: "#EEF3F8",
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 32,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+  },
+  header: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 18,
+  },
+  viewerAvatar: {
+    alignItems: "center",
+    borderRadius: 18,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  viewerAvatarText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  welcomeCard: {
+    backgroundColor: "#0A66C2",
+    borderRadius: 28,
+    padding: 22,
+  },
+  previewLabel: {
+    color: "#BFDBFE",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  welcomeTitle: {
+    color: "#FFFFFF",
+    fontSize: 26,
+    fontWeight: "800",
+    lineHeight: 32,
+    marginTop: 10,
+  },
+  welcomeSubtitle: {
+    color: "#E0F2FE",
+    fontSize: 14,
+    lineHeight: 22,
+    marginTop: 10,
+  },
+  composerCard: {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#D8E4F0",
+    borderRadius: 24,
+    borderWidth: 1,
+    marginTop: 16,
+    padding: 18,
+  },
+  composerPrompt: {
+    color: "#334155",
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  composerActions: {
+    flexDirection: "row",
+    marginTop: 16,
+  },
+  composerChip: {
+    backgroundColor: "#E7F3FF",
+    borderRadius: 999,
+    marginRight: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  composerChipText: {
+    color: "#0A66C2",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  postCard: {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#D8E4F0",
+    borderRadius: 24,
+    borderWidth: 1,
+    marginTop: 16,
+    padding: 18,
+  },
+  postHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+  },
+  postAvatar: {
+    alignItems: "center",
+    borderRadius: 22,
+    height: 44,
+    justifyContent: "center",
+    width: 44,
+  },
+  postAvatarText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "800",
+  },
+  postMeta: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  postAuthor: {
+    color: "#0F172A",
+    fontSize: 15,
+    fontWeight: "800",
+  },
+  postRole: {
+    color: "#475569",
+    fontSize: 13,
+    marginTop: 2,
+  },
+  postTime: {
+    color: "#94A3B8",
+    fontSize: 12,
+    marginTop: 3,
+  },
+  postContent: {
+    color: "#334155",
+    fontSize: 14,
+    lineHeight: 22,
+    marginTop: 16,
+  },
+  postStats: {
+    borderBottomColor: "#E2E8F0",
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 18,
+    paddingBottom: 12,
+  },
+  postStatsText: {
+    color: "#64748B",
+    fontSize: 12,
+  },
+  actionRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 14,
+  },
+  actionText: {
+    color: "#475569",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  signOutButton: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#0A66C2",
+    borderRadius: 999,
+    borderWidth: 1.5,
+    marginTop: 22,
+    paddingVertical: 14,
+  },
+  signOutButtonPressed: {
+    backgroundColor: "#F8FBFE",
+  },
+  signOutText: {
+    color: "#0A66C2",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+});
