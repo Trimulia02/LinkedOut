@@ -92,16 +92,20 @@ export default function Home() {
       >
         <View style={styles.header}>
           <LinkedOutBrand compact />
-          <View
-            style={[
+          <Pressable
+            onPress={() =>
+              navigation.navigate("Profile", { userId: activeUser?.id })
+            }
+            style={({ pressed }) => [
               styles.viewerAvatar,
               { backgroundColor: activeUser?.accent || "#0A66C2" },
+              pressed ? styles.viewerAvatarPressed : null,
             ]}
           >
             <Text style={styles.viewerAvatarText}>
               {activeUser?.initials || "LO"}
             </Text>
-          </View>
+          </Pressable>
         </View>
 
         <View style={styles.welcomeCard}>
@@ -186,6 +190,9 @@ const styles = StyleSheet.create({
     height: 36,
     justifyContent: "center",
     width: 36,
+  },
+  viewerAvatarPressed: {
+    opacity: 0.85,
   },
   viewerAvatarText: {
     color: "#FFFFFF",

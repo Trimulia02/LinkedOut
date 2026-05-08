@@ -99,6 +99,13 @@ export default function Search() {
                       <Text style={styles.resultUsername}>
                         @{account.username}
                       </Text>
+                      <Pressable
+                        onPress={() =>
+                          navigation.navigate("Profile", { userId: account.id })
+                        }
+                      >
+                        <Text style={styles.profileLink}>View profile</Text>
+                      </Pressable>
                     </View>
                     <Pressable
                       onPress={() => toggleFollow(account.username)}
@@ -229,6 +236,12 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontSize: 12,
     marginTop: 2,
+  },
+  profileLink: {
+    color: "#0A66C2",
+    fontSize: 12,
+    fontWeight: "700",
+    marginTop: 6,
   },
   followButton: {
     alignItems: "center",
