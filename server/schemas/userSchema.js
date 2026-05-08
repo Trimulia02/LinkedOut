@@ -25,11 +25,11 @@ type Query {
   getUserByUsername(username: String!): Users
   searchUsers(keyword: String!): [Users]
   getUserById(id: ID!): UserProfile
-  login(username:String, password:String): LoginResponse
 }
 
 type Mutation {
     register(name:String, username:String, email:String, password:String): Users
+    login(username:String, password:String): LoginResponse
 }
 `;
 
@@ -83,6 +83,17 @@ const resolvers = {
           : [],
       };
     },
+  },
+  Mutation: {
+    register: async (_, args) => {
+      if (!args.name || !args.username || !args.email || !args.password) {
+        throw new Error("All field must be filled");
+      }
+
+      const user = await Users.create(args);
+
+      return formatUser(user);
+    },
     login: async (_, args) => {
       if (!args.username || !args.password) {
         throw new Error("All field must be filled");
@@ -106,17 +117,6 @@ const resolvers = {
       });
 
       return { token, message: "Login successful" };
-    },
-  },
-  Mutation: {
-    register: async (_, args) => {
-      if (!args.name || !args.username || !args.email || !args.password) {
-        throw new Error("All field must be filled");
-      }
-
-      const user = await Users.create(args);
-
-      return formatUser(user);
     },
   },
 };
