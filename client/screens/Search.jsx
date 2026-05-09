@@ -1,42 +1,39 @@
 import { useContext, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { AuthContext } from "../contexts/authContext";
 import { COLORS } from "../constants/theme";
 import AppAvatar from "../components/AppAvatar";
-import { demoAccounts } from "../data/dummyData";
+
+const SEARCH_USERS = gql`
+  query SearchUsers($keyword: String!) {
+    searchUsers(keyword: $keyword) {
+      id
+      name
+      username
+      email
+    }
+  }
+`;
 
 export default function Search() {
   const navigation = useNavigation();
   const { activeUser } = useContext(AuthContext);
   const [query, setQuery] = useState("");
-  const [followed, setFollowed] = useState([]);
-
-  const normalizedQuery = query.trim().toLowerCase();
-
-  const results = demoAccounts.filter((user) => {
-    if (user.id === activeUser?.id) {
-      return false;
-    }
-
-    if (!normalizedQuery) {
-      return true;
-    }
-
-    return (
-      user.name.toLowerCase().includes(normalizedQuery) ||
-      user.username.toLowerCase().includes(normalizedQuery)
-    );
+  const keyword = query.trim();
+  const { loading, error, data } = useQuery(SEARCH_USERS, {
+    variables: {
+      keyword,
+    },
+    skip: !keyword,
   });
 
-  const toggleFollow = (userId) => {
-    if (followed.includes(userId)) {
-      setFollowed(followed.filter((id) => id !== userId));
-    } else {
-      setFollowed([...followed, userId]);
-    }
-  };
+  const results = (data?.searchUsers || []).filter(
+    (user) => user.id !== activeUser?.id,
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -55,7 +52,16 @@ export default function Search() {
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Results</Text>
-          {results.length ? (
+          {!keyword ? (
+            <Text style={styles.userText}>Type a name or username to search.</Text>
+          ) : loading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator color={COLORS.brand} size="small" />
+              <Text style={styles.userText}>Searching users...</Text>
+            </View>
+          ) : error ? (
+            <Text style={styles.userText}>{error.message}</Text>
+          ) : results.length ? (
             results.map((user) => (
               <View key={user.id} style={styles.userRow}>
                 <Pressable
@@ -68,25 +74,8 @@ export default function Search() {
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <Text style={styles.userName}>{user.name}</Text>
                     <Text style={styles.userText}>@{user.username}</Text>
-                    <Text style={styles.userText}>{user.headline}</Text>
+                    <Text style={styles.userText}>{user.email}</Text>
                   </View>
-                </Pressable>
-                <Pressable
-                  onPress={() => toggleFollow(user.id)}
-                  style={[
-                    styles.followButton,
-                    followed.includes(user.id) ? styles.followButtonActive : null,
-                  ]}
-                >
-                  <Text
-                    style={
-                      followed.includes(user.id)
-                        ? styles.followButtonTextActive
-                        : styles.followButtonText
-                    }
-                  >
-                    {followed.includes(user.id) ? "Following" : "Follow"}
-                  </Text>
                 </Pressable>
               </View>
             ))
@@ -130,6 +119,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 16,
   },
+  loadingContainer: {
+    alignItems: "center",
+    paddingVertical: 12,
+  },
   sectionTitle: {
     color: COLORS.text,
     fontSize: 18,
@@ -153,26 +146,5 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     fontSize: 12,
     marginTop: 2,
-  },
-  followButton: {
-    alignItems: "center",
-    borderColor: COLORS.brand,
-    borderRadius: 20,
-    borderWidth: 1,
-    marginTop: 10,
-    paddingVertical: 10,
-  },
-  followButtonActive: {
-    backgroundColor: COLORS.brand,
-  },
-  followButtonText: {
-    color: COLORS.brand,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  followButtonTextActive: {
-    color: "#fff",
-    fontSize: 13,
-    fontWeight: "700",
   },
 });
