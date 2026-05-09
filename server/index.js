@@ -7,7 +7,7 @@ const { userTypeDefs, userResolvers } = require("./schemas/userSchema");
 const { postTypeDefs, postResolvers } = require("./schemas/postSchema");
 const { followTypeDefs, followResolvers } = require("./schemas/followSchema");
 const authorization = require("./middleware/auth");
-const port = 4000;
+const port = process.env.PORT || 4000;
 
 const server = new ApolloServer({
   typeDefs: [userTypeDefs, postTypeDefs, followTypeDefs],
