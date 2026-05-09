@@ -101,10 +101,10 @@ export default function Search() {
           ) : loading ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator color={COLORS.brand} size="small" />
-              <Text style={styles.userText}>Searching users...</Text>
+              <Text style={[styles.userText, { marginLeft: 8 }]}>Searching...</Text>
             </View>
           ) : error ? (
-            <Text style={styles.userText}>{error.message}</Text>
+            <Text style={[styles.userText, { color: "#DC2626" }]}>{error.message}</Text>
           ) : results.length ? (
             results.map((user) => (
               <View key={user.id} style={styles.userRow}>
@@ -141,7 +141,7 @@ export default function Search() {
                     ]}
                   >
                     {selectedUserId === user.id
-                      ? "Following..."
+                      ? "..."
                       : followedIds.includes(user.id)
                         ? "Following"
                         : "Follow"}
@@ -191,6 +191,7 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     alignItems: "center",
+    flexDirection: "row",
     paddingVertical: 12,
   },
   sectionTitle: {
@@ -200,11 +201,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   userRow: {
+    alignItems: "center",
     borderTopColor: COLORS.border,
     borderTopWidth: 1,
+    flexDirection: "row",
     paddingVertical: 12,
   },
   userInfo: {
+    flex: 1,
     flexDirection: "row",
   },
   userName: {
@@ -222,8 +226,10 @@ const styles = StyleSheet.create({
     borderColor: COLORS.brand,
     borderRadius: 20,
     borderWidth: 1,
-    marginTop: 10,
-    paddingVertical: 10,
+    marginLeft: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    width: 90,
   },
   followButtonActive: {
     backgroundColor: COLORS.brand,

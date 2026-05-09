@@ -1,5 +1,16 @@
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { gql } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
 import { useNavigation } from "@react-navigation/native";
@@ -33,11 +44,15 @@ export default function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const [register, { loading }] = useMutation(REGISTER_MUTATION);
 
+  const clearError = () => setErrorMsg("");
+
   const handleRegister = async () => {
+    setErrorMsg("");
     if (!name.trim() || !username.trim() || !email.trim() || !password.trim()) {
-      Alert.alert("All fields are required");
+      setErrorMsg("All fields are required");
       return;
     }
 
@@ -58,110 +73,188 @@ export default function Register() {
         },
       ]);
     } catch (error) {
-      Alert.alert("Register failed", error.message);
+      setErrorMsg(error.message);
     }
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <LinkedOutBrand />
-      <Text style={styles.title}>Create account</Text>
-
-      <TextInput
-        onChangeText={setName}
-        placeholder="Full name"
-        placeholderTextColor="#94A3B8"
-        style={styles.input}
-        value={name}
-      />
-      <TextInput
-        autoCapitalize="none"
-        onChangeText={setUsername}
-        placeholder="Username"
-        placeholderTextColor="#94A3B8"
-        style={styles.input}
-        value={username}
-      />
-      <TextInput
-        autoCapitalize="none"
-        keyboardType="email-address"
-        onChangeText={setEmail}
-        placeholder="Email"
-        placeholderTextColor="#94A3B8"
-        style={styles.input}
-        value={email}
-      />
-      <TextInput
-        autoCapitalize="none"
-        onChangeText={setPassword}
-        placeholder="Password"
-        placeholderTextColor="#94A3B8"
-        secureTextEntry
-        style={styles.input}
-        value={password}
-      />
-
-      <Pressable
-        disabled={loading}
-        onPress={handleRegister}
-        style={[styles.primaryButton, loading ? styles.primaryButtonDisabled : null]}
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.flex}
       >
-        <Text style={styles.primaryButtonText}>
-          {loading ? "Creating account..." : "Create account"}
-        </Text>
-      </Pressable>
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.brandRow}>
+            <LinkedOutBrand />
+          </View>
 
-      <Pressable onPress={() => navigation.goBack()} style={styles.secondaryButton}>
-        <Text style={styles.secondaryButtonText}>Back to sign in</Text>
-      </Pressable>
-    </ScrollView>
+          <Text style={styles.title}>Create account</Text>
+
+          {errorMsg ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorBoxText}>{errorMsg}</Text>
+            </View>
+          ) : null}
+
+          <TextInput
+            onChangeText={(val) => { setName(val); clearError(); }}
+            placeholder="Full name"
+            placeholderTextColor={COLORS.textSoft}
+            style={styles.input}
+            value={name}
+          />
+          <TextInput
+            autoCapitalize="none"
+            onChangeText={(val) => { setUsername(val); clearError(); }}
+            placeholder="Username"
+            placeholderTextColor={COLORS.textSoft}
+            style={styles.input}
+            value={username}
+          />
+          <TextInput
+            autoCapitalize="none"
+            keyboardType="email-address"
+            onChangeText={(val) => { setEmail(val); clearError(); }}
+            placeholder="Email"
+            placeholderTextColor={COLORS.textSoft}
+            style={styles.input}
+            value={email}
+          />
+          <TextInput
+            autoCapitalize="none"
+            onChangeText={(val) => { setPassword(val); clearError(); }}
+            placeholder="Password"
+            placeholderTextColor={COLORS.textSoft}
+            secureTextEntry
+            style={styles.input}
+            value={password}
+          />
+
+          <Pressable
+            disabled={loading}
+            onPress={handleRegister}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              loading ? styles.primaryButtonDisabled : null,
+              pressed && !loading ? { opacity: 0.85 } : null,
+            ]}
+          >
+            <Text style={styles.primaryButtonText}>
+              {loading ? "Creating account..." : "Agree & Join"}
+            </Text>
+          </Pressable>
+
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          <Pressable
+            onPress={() => navigation.goBack()}
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              pressed ? { opacity: 0.75 } : null,
+            ]}
+          >
+            <Text style={styles.secondaryButtonText}>Already on LinkedOut? Sign in</Text>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: COLORS.surface,
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
   container: {
-    backgroundColor: COLORS.background,
     flexGrow: 1,
-    padding: 16,
+    justifyContent: "center",
+    padding: 28,
+  },
+  brandRow: {
+    marginBottom: 24,
   },
   title: {
     color: COLORS.text,
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: "700",
+    marginBottom: 24,
+  },
+  errorBox: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#FECACA",
+    borderRadius: 8,
+    borderWidth: 1,
     marginBottom: 16,
-    marginTop: 20,
+    padding: 12,
+  },
+  errorBoxText: {
+    color: "#DC2626",
+    fontSize: 14,
+    lineHeight: 20,
   },
   input: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
     borderColor: COLORS.borderStrong,
-    borderRadius: 10,
+    borderRadius: 6,
     borderWidth: 1,
     color: COLORS.text,
     fontSize: 15,
-    marginBottom: 12,
-    padding: 12,
+    marginBottom: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
   },
   primaryButton: {
     alignItems: "center",
     backgroundColor: COLORS.brand,
-    borderRadius: 20,
-    paddingVertical: 14,
+    borderRadius: 24,
+    marginTop: 4,
+    paddingVertical: 15,
   },
   primaryButtonDisabled: {
     opacity: 0.65,
   },
   primaryButtonText: {
     color: "#fff",
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
+  },
+  divider: {
+    alignItems: "center",
+    flexDirection: "row",
+    marginVertical: 22,
+  },
+  dividerLine: {
+    backgroundColor: COLORS.border,
+    flex: 1,
+    height: 1,
+  },
+  dividerText: {
+    color: COLORS.textSoft,
+    fontSize: 13,
+    marginHorizontal: 12,
   },
   secondaryButton: {
     alignItems: "center",
-    marginTop: 12,
+    borderColor: COLORS.brand,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    paddingVertical: 14,
   },
   secondaryButtonText: {
     color: COLORS.brand,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "700",
   },
 });

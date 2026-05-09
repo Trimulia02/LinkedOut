@@ -169,46 +169,55 @@ export default function Profile({
       <ScrollView contentContainerStyle={styles.contentContainer}>
         {route.params?.userId && !isViewerProfile ? (
           <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Text style={styles.backText}>Back</Text>
+            <Text style={styles.backText}>← Back</Text>
           </Pressable>
         ) : null}
 
         <View style={styles.banner} />
 
         <View style={styles.card}>
-          <View style={styles.avatarWrapper}>
-            <AppAvatar size={80} user={user} />
-          </View>
-          <Text style={styles.name}>{user.name}</Text>
-          <Text style={styles.text}>@{user.username}</Text>
-          <Text style={styles.email}>{user.email}</Text>
-          {!isOwnProfile ? (
-            <Pressable
-              disabled={loadingFollow || isFollowing}
-              onPress={handleFollow}
-              style={[
-                styles.followButton,
-                isFollowing ? styles.followButtonActive : null,
-              ]}
-            >
-              <Text
+          <View style={styles.profileHeaderRow}>
+            <View style={styles.avatarWrapper}>
+              <AppAvatar bordered size={84} user={user} />
+            </View>
+            {!isOwnProfile ? (
+              <Pressable
+                disabled={loadingFollow || isFollowing}
+                onPress={handleFollow}
                 style={[
-                  styles.followButtonText,
-                  isFollowing ? styles.followButtonTextActive : null,
+                  styles.followButton,
+                  isFollowing ? styles.followButtonActive : null,
                 ]}
               >
-                {loadingFollow
-                  ? "Following..."
-                  : isFollowing
-                    ? "Following"
-                    : "Follow"}
-              </Text>
-            </Pressable>
-          ) : null}
+                <Text
+                  style={[
+                    styles.followButtonText,
+                    isFollowing ? styles.followButtonTextActive : null,
+                  ]}
+                >
+                  {loadingFollow ? "..." : isFollowing ? "✓ Following" : "+ Follow"}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+
+          <Text style={styles.name}>{user.name}</Text>
+          <Text style={styles.username}>@{user.username}</Text>
+          <Text style={styles.email}>{user.email}</Text>
+
+          <View style={styles.statsRow}>
+            <Text style={styles.statCount}>{followers.length}</Text>
+            <Text style={styles.statLabel}> {followers.length === 1 ? "follower" : "followers"}</Text>
+            <Text style={styles.statDot}> · </Text>
+            <Text style={styles.statCount}>{followings.length}</Text>
+            <Text style={styles.statLabel}> following</Text>
+          </View>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Followers</Text>
+          <Text style={styles.sectionTitle}>
+            Followers{followers.length > 0 ? ` · ${followers.length}` : ""}
+          </Text>
           {followers.length ? (
             followers.map((account) => (
               <Pressable
@@ -216,8 +225,13 @@ export default function Profile({
                 onPress={() =>
                   navigation.navigate("ProfileDetail", { userId: account.id })
                 }
+                style={styles.listRow}
               >
-                <Text style={styles.listText}>{account.name}</Text>
+                <AppAvatar size={36} user={account} />
+                <View style={styles.listItemInfo}>
+                  <Text style={styles.listName}>{account.name}</Text>
+                  <Text style={styles.listSub}>@{account.username}</Text>
+                </View>
               </Pressable>
             ))
           ) : (
@@ -226,7 +240,9 @@ export default function Profile({
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Following</Text>
+          <Text style={styles.sectionTitle}>
+            Following{followings.length > 0 ? ` · ${followings.length}` : ""}
+          </Text>
           {followings.length ? (
             followings.map((account) => (
               <Pressable
@@ -234,8 +250,13 @@ export default function Profile({
                 onPress={() =>
                   navigation.navigate("ProfileDetail", { userId: account.id })
                 }
+                style={styles.listRow}
               >
-                <Text style={styles.listText}>{account.name}</Text>
+                <AppAvatar size={36} user={account} />
+                <View style={styles.listItemInfo}>
+                  <Text style={styles.listName}>{account.name}</Text>
+                  <Text style={styles.listSub}>@{account.username}</Text>
+                </View>
               </Pressable>
             ))
           ) : (
@@ -244,21 +265,29 @@ export default function Profile({
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Posts</Text>
+          <Text style={styles.sectionTitle}>
+            Posts{posts.length > 0 ? ` · ${posts.length}` : ""}
+          </Text>
           {loadingPosts ? (
             <View style={styles.inlineLoading}>
               <ActivityIndicator color={COLORS.brand} size="small" />
-              <Text style={styles.listText}>Loading posts...</Text>
+              <Text style={[styles.listText, { marginLeft: 8 }]}>Loading posts...</Text>
             </View>
           ) : postsError ? (
-            <Text style={styles.listText}>{postsError.message}</Text>
+            <Text style={[styles.listText, { color: "#DC2626" }]}>{postsError.message}</Text>
           ) : posts.length ? (
             posts.map((post) => (
               <Pressable
                 key={post.id}
                 onPress={() => navigation.navigate("PostDetail", { postId: post.id })}
+                style={styles.postRow}
               >
-                <Text style={styles.listText}>{post.content}</Text>
+                <Text style={styles.postSnippet} numberOfLines={2}>
+                  {post.content}
+                </Text>
+                <Text style={styles.postMeta}>
+                  {post.likes?.length || 0} likes · {post.comments?.length || 0} comments
+                </Text>
               </Pressable>
             ))
           ) : (
@@ -283,6 +312,7 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     padding: 10,
+    paddingBottom: 20,
   },
   centerContainer: {
     alignItems: "center",
@@ -311,8 +341,9 @@ const styles = StyleSheet.create({
   },
   banner: {
     backgroundColor: COLORS.brand,
-    borderRadius: 10,
-    height: 120,
+    height: 110,
+    marginHorizontal: -10,
+    marginTop: -10,
   },
   card: {
     backgroundColor: COLORS.surface,
@@ -322,43 +353,66 @@ const styles = StyleSheet.create({
     marginTop: 10,
     padding: 16,
   },
-  avatarWrapper: {
-    marginTop: -56,
+  profileHeaderRow: {
+    alignItems: "flex-end",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: -52,
   },
+  avatarWrapper: {},
   name: {
     color: COLORS.text,
     fontSize: 22,
     fontWeight: "700",
-    marginTop: 8,
+    marginTop: 12,
   },
-  text: {
+  username: {
     color: COLORS.textMuted,
     fontSize: 14,
-    marginTop: 4,
+    marginTop: 3,
   },
   email: {
-    color: COLORS.brand,
-    fontSize: 14,
-    marginTop: 4,
+    color: COLORS.textMuted,
+    fontSize: 13,
+    marginTop: 2,
   },
-  followButton: {
+  statsRow: {
     alignItems: "center",
-    borderColor: COLORS.brand,
-    borderRadius: 20,
-    borderWidth: 1,
-    marginTop: 14,
-    paddingVertical: 10,
+    flexDirection: "row",
+    marginTop: 10,
   },
-  followButtonActive: {
-    backgroundColor: COLORS.brand,
-  },
-  followButtonText: {
+  statCount: {
     color: COLORS.brand,
     fontSize: 14,
     fontWeight: "700",
   },
-  followButtonTextActive: {
+  statLabel: {
+    color: COLORS.textMuted,
+    fontSize: 14,
+  },
+  statDot: {
+    color: COLORS.borderStrong,
+    fontSize: 14,
+  },
+  followButton: {
+    alignItems: "center",
+    backgroundColor: COLORS.brand,
+    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  followButtonActive: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.borderStrong,
+    borderWidth: 1,
+  },
+  followButtonText: {
     color: COLORS.white,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  followButtonTextActive: {
+    color: COLORS.textMuted,
   },
   sectionTitle: {
     color: COLORS.text,
@@ -377,7 +431,44 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderTopColor: COLORS.border,
     borderTopWidth: 1,
+    flexDirection: "row",
     paddingVertical: 12,
+  },
+  listRow: {
+    alignItems: "center",
+    borderTopColor: COLORS.border,
+    borderTopWidth: 1,
+    flexDirection: "row",
+    paddingVertical: 10,
+  },
+  listItemInfo: {
+    flex: 1,
+    marginLeft: 10,
+  },
+  listName: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  listSub: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  postRow: {
+    borderTopColor: COLORS.border,
+    borderTopWidth: 1,
+    paddingVertical: 12,
+  },
+  postSnippet: {
+    color: COLORS.text,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  postMeta: {
+    color: COLORS.textSoft,
+    fontSize: 12,
+    marginTop: 4,
   },
   logoutButton: {
     alignItems: "center",

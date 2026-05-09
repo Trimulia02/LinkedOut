@@ -178,7 +178,7 @@ export default function PostDetail() {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.contentContainer}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Text style={styles.backText}>Back</Text>
+          <Text style={styles.backText}>← Back</Text>
         </Pressable>
 
         <PostCard
@@ -199,12 +199,20 @@ export default function PostDetail() {
         />
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Likes</Text>
-          <Text style={styles.bodyText}>
-            {likes.length
-              ? likes.map((like) => like.username).join(", ")
-              : "No likes yet"}
+          <Text style={styles.sectionTitle}>
+            {likes.length > 0 ? `${likes.length} Like${likes.length > 1 ? "s" : ""}` : "Likes"}
           </Text>
+          {likes.length ? (
+            <View style={styles.likeChipRow}>
+              {likes.map((like, index) => (
+                <View key={`${like.username}-${index}`} style={styles.likeChip}>
+                  <Text style={styles.likeChipText}>@{like.username}</Text>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={styles.bodyText}>No likes yet</Text>
+          )}
         </View>
 
         <View style={styles.card}>
@@ -280,7 +288,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   errorText: {
-    color: COLORS.text,
+    color: "#DC2626",
     fontSize: 14,
     textAlign: "center",
   },
@@ -337,6 +345,25 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 14,
     fontWeight: "700",
+  },
+  likeChipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    marginTop: 4,
+  },
+  likeChip: {
+    backgroundColor: COLORS.background,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 6,
+    marginRight: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  likeChipText: {
+    color: COLORS.textMuted,
+    fontSize: 12,
   },
   commentRow: {
     borderTopColor: COLORS.border,

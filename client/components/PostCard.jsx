@@ -70,7 +70,7 @@ export default function PostCard({
       <Text style={styles.content}>{post.content}</Text>
 
       {post.imgUrl ? (
-        <Image source={{ uri: post.imgUrl }} style={styles.image} />
+        <Image resizeMode="cover" source={{ uri: post.imgUrl }} style={styles.image} />
       ) : null}
 
       {post.tags?.length ? (

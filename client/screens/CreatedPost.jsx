@@ -62,7 +62,7 @@ export default function CreatedPost() {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.contentContainer}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Text style={styles.backText}>Back</Text>
+          <Text style={styles.backText}>← Back</Text>
         </Pressable>
 
         <View style={styles.card}>
@@ -78,23 +78,26 @@ export default function CreatedPost() {
             multiline
             onChangeText={setContent}
             placeholder="What do you want to talk about?"
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={COLORS.textSoft}
             style={styles.inputLarge}
             value={content}
           />
+          <Text style={styles.inputLabel}>Tags (comma separated)</Text>
           <TextInput
             autoCapitalize="none"
             onChangeText={setTags}
-            placeholder="reactnative, graphql"
-            placeholderTextColor="#94A3B8"
+            placeholder="e.g. reactnative, graphql"
+            placeholderTextColor={COLORS.textSoft}
             style={styles.input}
             value={tags}
           />
+          <Text style={styles.inputLabel}>Image URL (optional)</Text>
           <TextInput
             autoCapitalize="none"
+            keyboardType="url"
             onChangeText={setImgUrl}
-            placeholder="Image URL"
-            placeholderTextColor="#94A3B8"
+            placeholder="https://example.com/image.jpg"
+            placeholderTextColor={COLORS.textSoft}
             style={styles.input}
             value={imgUrl}
           />
@@ -161,12 +164,18 @@ const styles = StyleSheet.create({
     padding: 12,
     textAlignVertical: "top",
   },
+  inputLabel: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    fontWeight: "600",
+    marginBottom: 6,
+    marginTop: 14,
+  },
   input: {
     borderColor: COLORS.borderStrong,
     borderRadius: 10,
     borderWidth: 1,
     color: COLORS.text,
-    marginTop: 12,
     padding: 12,
   },
   primaryButton: {

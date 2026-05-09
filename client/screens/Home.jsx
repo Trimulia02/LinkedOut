@@ -68,11 +68,7 @@ export default function Home() {
 
   const handleLike = async (postId) => {
     try {
-      await likePost({
-        variables: {
-          postId,
-        },
-      });
+      await likePost({ variables: { postId } });
       await refetch();
     } catch (error) {
       Alert.alert("Like failed", error.message);
@@ -81,50 +77,76 @@ export default function Home() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.centerContainer}>
-        <ActivityIndicator color={COLORS.brand} size="large" />
-        <Text style={styles.centerText}>Loading posts...</Text>
+      <SafeAreaView edges={["top"]} style={styles.container}>
+        <View style={styles.topBar}>
+          <LinkedOutBrand compact />
+        </View>
+        <View style={styles.centerContainer}>
+          <ActivityIndicator color={COLORS.brand} size="large" />
+          <Text style={styles.centerText}>Loading posts...</Text>
+        </View>
       </SafeAreaView>
     );
   }
 
   if (error) {
     return (
-      <SafeAreaView style={styles.centerContainer}>
-        <Text style={styles.errorText}>{error.message}</Text>
+      <SafeAreaView edges={["top"]} style={styles.container}>
+        <View style={styles.topBar}>
+          <LinkedOutBrand compact />
+        </View>
+        <View style={styles.centerContainer}>
+          <Text style={styles.errorText}>{error.message}</Text>
+          <Pressable onPress={() => refetch()} style={styles.retryButton}>
+            <Text style={styles.retryText}>Try again</Text>
+          </Pressable>
+        </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView edges={["top"]} style={styles.container}>
+      <View style={styles.topBar}>
+        <LinkedOutBrand compact />
+        <Pressable
+          onPress={() =>
+            navigation.navigate("ProfileDetail", { userId: activeUser?.id })
+          }
+        >
+          <AppAvatar bordered size={34} user={activeUser} />
+        </Pressable>
+      </View>
+
       <FlatList
         contentContainerStyle={styles.contentContainer}
         data={posts}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
-          <View>
-            <View style={styles.topBar}>
-              <LinkedOutBrand compact />
-              <AppAvatar size={38} user={activeUser} />
-            </View>
-
-            <View style={styles.card}>
-              <View style={styles.startPostRow}>
-                <AppAvatar size={44} user={activeUser} />
-                <Pressable
-                  onPress={() => navigation.navigate("CreatedPost")}
-                  style={styles.startPostButton}
-                >
-                  <Text style={styles.startPostText}>Start a post</Text>
-                </Pressable>
-              </View>
+          <View style={styles.startPostCard}>
+            <View style={styles.startPostRow}>
+              <AppAvatar size={42} user={activeUser} />
+              <Pressable
+                onPress={() => navigation.navigate("CreatedPost")}
+                style={styles.startPostButton}
+              >
+                <Text style={styles.startPostText}>Start a post</Text>
+              </Pressable>
             </View>
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.card}>
-            <Text style={styles.emptyText}>No posts yet.</Text>
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>No posts yet</Text>
+            <Text style={styles.emptyText}>
+              Be the first to share something with your network.
+            </Text>
+            <Pressable
+              onPress={() => navigation.navigate("CreatedPost")}
+              style={styles.emptyButton}
+            >
+              <Text style={styles.emptyButtonText}>Create a post</Text>
+            </Pressable>
           </View>
         }
         renderItem={({ item }) => (
@@ -157,9 +179,18 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
     flex: 1,
   },
+  topBar: {
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderBottomColor: COLORS.border,
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
   centerContainer: {
     alignItems: "center",
-    backgroundColor: COLORS.background,
     flex: 1,
     justifyContent: "center",
     padding: 16,
@@ -170,26 +201,34 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   errorText: {
-    color: COLORS.text,
+    color: "#DC2626",
     fontSize: 14,
     textAlign: "center",
   },
+  retryButton: {
+    borderColor: COLORS.brand,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginTop: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+  },
+  retryText: {
+    color: COLORS.brand,
+    fontSize: 14,
+    fontWeight: "700",
+  },
   contentContainer: {
-    padding: 10,
+    padding: 8,
+    paddingBottom: 20,
   },
-  topBar: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 10,
-  },
-  card: {
+  startPostCard: {
     backgroundColor: COLORS.surface,
     borderColor: COLORS.border,
     borderRadius: 10,
     borderWidth: 1,
-    marginBottom: 10,
-    padding: 16,
+    marginBottom: 8,
+    padding: 14,
   },
   startPostRow: {
     alignItems: "center",
@@ -197,19 +236,47 @@ const styles = StyleSheet.create({
   },
   startPostButton: {
     borderColor: COLORS.borderStrong,
-    borderRadius: 20,
+    borderRadius: 24,
     borderWidth: 1,
     flex: 1,
     marginLeft: 10,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 12,
   },
   startPostText: {
     color: COLORS.textMuted,
     fontSize: 14,
   },
+  emptyCard: {
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 32,
+  },
+  emptyTitle: {
+    color: COLORS.text,
+    fontSize: 16,
+    fontWeight: "700",
+    marginBottom: 6,
+  },
   emptyText: {
     color: COLORS.textMuted,
     fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+  },
+  emptyButton: {
+    backgroundColor: COLORS.brand,
+    borderRadius: 20,
+    marginTop: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+  },
+  emptyButtonText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: "700",
   },
 });
