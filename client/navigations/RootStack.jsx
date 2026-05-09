@@ -2,15 +2,15 @@ import { useContext } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { StatusBar } from "expo-status-bar";
-import { AuthContext } from "../contexts/AuthContext";
-import Home from "../screens/Home";
-import Login from "../screens/Login";
-import Register from "../screens/Register";
-import CreatedPost from "../screens/CreatedPost";
-import PostDetail from "../screens/PostDetail";
-import Search from "../screens/Search";
-import Profile from "../screens/Profile";
+import { AuthContext } from "../contexts/authContext";
+import { COLORS } from "../constants/theme";
 import LinkedOutBrand from "../components/LinkedOutBrand";
+import CreatedPost from "../screens/CreatedPost";
+import Login from "../screens/Login";
+import MainTabs from "./MainTabs";
+import PostDetail from "../screens/PostDetail";
+import Profile from "../screens/Profile";
+import Register from "../screens/Register";
 
 const Stack = createNativeStackNavigator();
 
@@ -19,7 +19,7 @@ function SplashScreen() {
     <View style={styles.splashContainer}>
       <LinkedOutBrand />
       <Text style={styles.splashText}>Preparing your network preview...</Text>
-      <ActivityIndicator color="#0A66C2" size="small" />
+      <ActivityIndicator color={COLORS.brand} size="small" />
     </View>
   );
 }
@@ -41,22 +41,22 @@ export default function RootStack() {
       <StatusBar style="dark" />
       <Stack.Navigator
         screenOptions={{
-          animation: "fade_from_bottom",
+          animation: "slide_from_right",
+          contentStyle: { backgroundColor: COLORS.background },
           headerShown: false,
         }}
       >
         {isSignedIn ? (
           <>
-            <Stack.Screen name="Home" component={Home} />
-            <Stack.Screen name="CreatedPost" component={CreatedPost} />
-            <Stack.Screen name="PostDetail" component={PostDetail} />
-            <Stack.Screen name="Search" component={Search} />
-            <Stack.Screen name="Profile" component={Profile} />
+            <Stack.Screen component={MainTabs} name="Tabs" />
+            <Stack.Screen component={CreatedPost} name="CreatedPost" />
+            <Stack.Screen component={PostDetail} name="PostDetail" />
+            <Stack.Screen component={Profile} name="ProfileDetail" />
           </>
         ) : (
           <>
-            <Stack.Screen name="Login" component={Login} />
-            <Stack.Screen name="Register" component={Register} />
+            <Stack.Screen component={Login} name="Login" />
+            <Stack.Screen component={Register} name="Register" />
           </>
         )}
       </Stack.Navigator>
@@ -67,13 +67,13 @@ export default function RootStack() {
 const styles = StyleSheet.create({
   splashContainer: {
     alignItems: "center",
-    backgroundColor: "#F4F8FB",
+    backgroundColor: COLORS.background,
     flex: 1,
     justifyContent: "center",
     paddingHorizontal: 24,
   },
   splashText: {
-    color: "#475569",
+    color: COLORS.textMuted,
     fontSize: 15,
     marginBottom: 16,
     marginTop: 14,

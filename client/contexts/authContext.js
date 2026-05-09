@@ -28,7 +28,7 @@ export default function AuthProvider({ children }) {
         if (savedSession) {
           const parsedSession = JSON.parse(savedSession);
           const matchedAccount = demoAccounts.find(
-            (account) => account.id === parsedSession.id
+            (account) => account.id === parsedSession.id,
           );
 
           if (matchedAccount) {

@@ -1,455 +1,163 @@
 import { useContext, useState } from "react";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { AuthContext } from "../contexts/AuthContext";
+import { AuthContext } from "../contexts/authContext";
+import { COLORS } from "../constants/theme";
+import AppAvatar from "../components/AppAvatar";
 import LinkedOutBrand from "../components/LinkedOutBrand";
 import { demoAccounts } from "../data/dummyData";
 
-function DemoAccountCard({ account, onAutoLogin, onFillForm }) {
-  return (
-    <View style={styles.demoCard}>
-      <View style={styles.demoHeader}>
-        <View
-          style={[
-            styles.avatar,
-            {
-              backgroundColor: account.accent,
-            },
-          ]}
-        >
-          <Text style={styles.avatarText}>{account.initials}</Text>
-        </View>
-        <View style={styles.demoMeta}>
-          <Text style={styles.demoName}>{account.name}</Text>
-          <Text style={styles.demoRole}>@{account.username}</Text>
-        </View>
-      </View>
-
-      <Text style={styles.demoCredential}>{account.email}</Text>
-      <Text style={styles.demoCredential}>Password: {account.password}</Text>
-
-      <View style={styles.demoActions}>
-        <Pressable
-          onPress={() => onFillForm(account)}
-          style={({ pressed }) => [
-            styles.secondaryAction,
-            pressed ? styles.secondaryActionPressed : null,
-          ]}
-        >
-          <Text style={styles.secondaryActionText}>Fill form</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => onAutoLogin(account)}
-          style={({ pressed }) => [
-            styles.primaryAction,
-            pressed ? styles.primaryActionPressed : null,
-          ]}
-        >
-          <Text style={styles.primaryActionText}>Quick sign-in</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
 export default function Login() {
-  const { signIn } = useContext(AuthContext);
   const navigation = useNavigation();
+  const { signIn } = useContext(AuthContext);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const fillForm = (account) => {
-    setUsername(account.username);
-    setPassword(account.password);
-  };
-
-  const signInWithAccount = async (account) => {
-    if (isSubmitting) {
-      return;
-    }
-
-    try {
-      setIsSubmitting(true);
-      await signIn(account);
-    } catch (error) {
-      Alert.alert(
-        "Sign-in failed",
-        "Demo session is not available yet. Try again.",
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const loginAccounts = demoAccounts.filter((item) => item.canLogin);
 
   const handleLogin = async () => {
-    if (isSubmitting) {
-      return;
-    }
-
-    const normalizedUsername = username.trim().toLowerCase();
-
-    const matchedAccount = demoAccounts.find(
-      (account) =>
-        account.username.toLowerCase() === normalizedUsername &&
-        account.password === password,
-    );
-
-    if (!matchedAccount) {
-      Alert.alert(
-        "Demo account not found",
-        "Use one of the demo LinkedOut accounts below to sign in.",
+    const account = demoAccounts.find((item) => {
+      return (
+        item.username.toLowerCase() === username.trim().toLowerCase() &&
+        item.password === password
       );
+    });
+
+    if (!account) {
+      Alert.alert("Username or password is wrong");
       return;
     }
 
-    await signInWithAccount(matchedAccount);
-  };
-
-  const handleJoinPreview = () => {
-    fillForm(demoAccounts[0]);
-    Alert.alert(
-      "LinkedOut preview ready",
-      "The form is filled with the first demo account. Tap Sign in.",
-    );
-  };
-
-  const handleRegister = () => {
-    navigation.navigate("Register");
+    await signIn(account);
   };
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.keyboardWrapper}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.backgroundOrbTop} />
-          <View style={styles.backgroundOrbBottom} />
+    <ScrollView contentContainerStyle={styles.container}>
+      <LinkedOutBrand />
+      <Text style={styles.title}>Sign in</Text>
 
-          <View style={styles.heroBlock}>
-            <LinkedOutBrand />
-            <Text style={styles.heroTitle}>
-              Sign in to your professional network.
-            </Text>
-          </View>
+      <TextInput
+        autoCapitalize="none"
+        autoCorrect={false}
+        onChangeText={setUsername}
+        placeholder="Username"
+        placeholderTextColor="#94A3B8"
+        style={styles.input}
+        value={username}
+      />
 
-          <View style={styles.formCard}>
-            <Text style={styles.cardTitle}>Welcome back</Text>
-            <Text style={styles.cardSubtitle}>
-              Sign in to view the preview feed and the two demo posts.
-            </Text>
+      <TextInput
+        onChangeText={setPassword}
+        placeholder="Password"
+        placeholderTextColor="#94A3B8"
+        secureTextEntry
+        style={styles.input}
+        value={password}
+      />
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Username</Text>
-              <TextInput
-                autoCapitalize="none"
-                autoCorrect={false}
-                onChangeText={setUsername}
-                placeholder="username"
-                placeholderTextColor="#94A3B8"
-                style={styles.input}
-                value={username}
-              />
+      <Pressable onPress={handleLogin} style={styles.primaryButton}>
+        <Text style={styles.primaryButtonText}>Sign in</Text>
+      </Pressable>
+
+      <Pressable onPress={() => navigation.navigate("Register")} style={styles.secondaryButton}>
+        <Text style={styles.secondaryButtonText}>Create account</Text>
+      </Pressable>
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Demo Accounts</Text>
+        {loginAccounts.map((account) => (
+          <Pressable
+            key={account.id}
+            onPress={() => {
+              setUsername(account.username);
+              setPassword(account.password);
+            }}
+            style={styles.demoRow}
+          >
+            <AppAvatar size={40} user={account} />
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={styles.demoName}>{account.name}</Text>
+              <Text style={styles.demoText}>@{account.username}</Text>
+              <Text style={styles.demoText}>{account.password}</Text>
             </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Password</Text>
-              <TextInput
-                onChangeText={setPassword}
-                placeholder="Enter your password"
-                placeholderTextColor="#94A3B8"
-                secureTextEntry
-                style={styles.input}
-                value={password}
-              />
-            </View>
-
-            <Pressable
-              onPress={handleLogin}
-              style={({ pressed }) => [
-                styles.loginButton,
-                pressed ? styles.loginButtonPressed : null,
-                isSubmitting ? styles.loginButtonDisabled : null,
-              ]}
-            >
-              <Text style={styles.loginButtonText}>
-                {isSubmitting ? "Signing in..." : "Sign in"}
-              </Text>
-            </Pressable>
-
-            <Pressable onPress={handleJoinPreview} style={styles.secondaryLink}>
-              <Text style={styles.secondaryLinkText}>Use a demo account</Text>
-            </Pressable>
-
-            <Pressable onPress={handleRegister} style={styles.joinButton}>
-              <Text style={styles.joinButtonText}>Create account</Text>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          </Pressable>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    backgroundColor: "#EEF3F8",
-    flex: 1,
+  container: {
+    backgroundColor: COLORS.background,
+    flexGrow: 1,
+    padding: 16,
   },
-  keyboardWrapper: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: 32,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-  },
-  backgroundOrbTop: {
-    backgroundColor: "#DCEEFF",
-    borderRadius: 160,
-    height: 220,
-    opacity: 0.7,
-    position: "absolute",
-    right: -70,
-    top: -50,
-    width: 220,
-  },
-  backgroundOrbBottom: {
-    backgroundColor: "#C7E0FA",
-    borderRadius: 120,
-    bottom: 120,
-    height: 170,
-    left: -90,
-    opacity: 0.45,
-    position: "absolute",
-    width: 170,
-  },
-  heroBlock: {
-    marginBottom: 24,
-    marginTop: 12,
-  },
-  heroTitle: {
-    color: "#0F172A",
-    fontSize: 34,
-    fontWeight: "800",
-    letterSpacing: -1.2,
-    lineHeight: 40,
+  title: {
+    color: COLORS.text,
+    fontSize: 28,
+    fontWeight: "700",
+    marginBottom: 16,
     marginTop: 20,
   },
-  heroSubtitle: {
-    color: "#475569",
+  input: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.borderStrong,
+    borderRadius: 10,
+    borderWidth: 1,
+    color: COLORS.text,
     fontSize: 15,
-    lineHeight: 24,
+    marginBottom: 12,
+    padding: 12,
+  },
+  primaryButton: {
+    alignItems: "center",
+    backgroundColor: COLORS.brand,
+    borderRadius: 20,
+    paddingVertical: 14,
+  },
+  primaryButtonText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  secondaryButton: {
+    alignItems: "center",
+    marginBottom: 16,
     marginTop: 12,
   },
-  formCard: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#D8E4F0",
-    borderRadius: 28,
-    borderWidth: 1,
-    padding: 22,
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-  },
-  cardTitle: {
-    color: "#0F172A",
-    fontSize: 24,
-    fontWeight: "800",
-  },
-  cardSubtitle: {
-    color: "#64748B",
+  secondaryButtonText: {
+    color: COLORS.brand,
     fontSize: 14,
-    lineHeight: 22,
-    marginBottom: 20,
-    marginTop: 8,
+    fontWeight: "700",
   },
-  inputGroup: {
-    marginBottom: 16,
+  card: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 16,
   },
-  inputLabel: {
-    color: "#334155",
-    fontSize: 13,
+  sectionTitle: {
+    color: COLORS.text,
+    fontSize: 18,
     fontWeight: "700",
     marginBottom: 8,
   },
-  input: {
-    backgroundColor: "#F8FBFE",
-    borderColor: "#C9D8E5",
-    borderRadius: 16,
-    borderWidth: 1,
-    color: "#0F172A",
-    fontSize: 15,
-    paddingHorizontal: 16,
-    paddingVertical: 15,
-  },
-  loginButton: {
+  demoRow: {
     alignItems: "center",
-    backgroundColor: "#0A66C2",
-    borderRadius: 999,
-    marginTop: 8,
-    paddingVertical: 15,
-  },
-  loginButtonPressed: {
-    opacity: 0.92,
-    transform: [{ scale: 0.99 }],
-  },
-  loginButtonDisabled: {
-    marginTop: 18,
-    opacity: 0.7,
-  },
-  loginButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  secondaryLink: {
-    alignItems: "center",
-    marginTop: 16,
-  },
-  secondaryLinkText: {
-    color: "#0A66C2",
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  joinButton: {
-    alignItems: "center",
-    borderColor: "#0A66C2",
-    borderRadius: 999,
-    borderWidth: 1.5,
-    marginTop: 12,
-    paddingVertical: 14,
-  },
-  joinButtonText: {
-    color: "#0A66C2",
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  demoSection: {
-    marginTop: 26,
-  },
-  sectionEyebrow: {
-    color: "#0A66C2",
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 1,
-    textTransform: "uppercase",
-  },
-  sectionTitle: {
-    color: "#0F172A",
-    fontSize: 24,
-    fontWeight: "800",
-    marginTop: 6,
-  },
-  sectionSubtitle: {
-    color: "#64748B",
-    fontSize: 14,
-    lineHeight: 22,
-    marginBottom: 16,
-    marginTop: 8,
-  },
-  demoCard: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#D8E4F0",
-    borderRadius: 24,
-    borderWidth: 1,
-    marginBottom: 14,
-    padding: 18,
-  },
-  demoHeader: {
-    alignItems: "center",
+    borderTopColor: COLORS.border,
+    borderTopWidth: 1,
     flexDirection: "row",
-  },
-  avatar: {
-    alignItems: "center",
-    borderRadius: 20,
-    height: 40,
-    justifyContent: "center",
-    width: 40,
-  },
-  avatarText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  demoMeta: {
-    marginLeft: 12,
+    paddingVertical: 12,
   },
   demoName: {
-    color: "#0F172A",
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  demoRole: {
-    color: "#64748B",
-    fontSize: 13,
-    marginTop: 2,
-  },
-  demoHeadline: {
-    color: "#334155",
+    color: COLORS.text,
     fontSize: 14,
-    lineHeight: 21,
-    marginTop: 14,
-  },
-  demoCredential: {
-    color: "#475569",
-    fontSize: 13,
-    marginTop: 8,
-  },
-  demoActions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 16,
-  },
-  secondaryAction: {
-    alignItems: "center",
-    borderColor: "#CBD5E1",
-    borderRadius: 999,
-    borderWidth: 1,
-    flex: 1,
-    marginRight: 8,
-    paddingVertical: 12,
-  },
-  secondaryActionPressed: {
-    backgroundColor: "#F8FAFC",
-  },
-  secondaryActionText: {
-    color: "#334155",
-    fontSize: 13,
     fontWeight: "700",
   },
-  primaryAction: {
-    alignItems: "center",
-    backgroundColor: "#E7F3FF",
-    borderRadius: 999,
-    flex: 1,
-    marginLeft: 8,
-    paddingVertical: 12,
-  },
-  primaryActionPressed: {
-    opacity: 0.9,
-  },
-  primaryActionText: {
-    color: "#0A66C2",
-    fontSize: 13,
-    fontWeight: "800",
+  demoText: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    marginTop: 2,
   },
 });

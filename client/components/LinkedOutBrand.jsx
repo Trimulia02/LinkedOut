@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import { COLORS } from "../constants/theme";
 
 export default function LinkedOutBrand({ compact = false }) {
   return (
@@ -26,30 +27,30 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
   linkedText: {
-    color: "#0F172A",
+    color: COLORS.text,
     fontWeight: "800",
-    letterSpacing: -0.8,
+    letterSpacing: -0.5,
   },
   linkedTextDefault: {
-    fontSize: 30,
+    fontSize: 31,
   },
   linkedTextCompact: {
     fontSize: 22,
   },
   badge: {
-    backgroundColor: "#0A66C2",
-    borderRadius: 8,
+    backgroundColor: COLORS.brand,
+    borderRadius: 6,
     marginLeft: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
   badgeCompact: {
-    borderRadius: 7,
-    paddingHorizontal: 7,
+    borderRadius: 5,
+    paddingHorizontal: 6,
     paddingVertical: 2,
   },
   badgeText: {
-    color: "#FFFFFF",
+    color: COLORS.white,
     fontSize: 18,
     fontWeight: "800",
   },

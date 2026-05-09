@@ -1,230 +1,151 @@
-import { useState } from "react";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { useContext, useState } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import LinkedOutBrand from "../components/LinkedOutBrand";
+import { AuthContext } from "../contexts/authContext";
+import { COLORS } from "../constants/theme";
+import AppAvatar from "../components/AppAvatar";
 
 export default function CreatedPost() {
   const navigation = useNavigation();
+  const { activeUser } = useContext(AuthContext);
   const [content, setContent] = useState("");
   const [tags, setTags] = useState("");
   const [imgUrl, setImgUrl] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleCreate = () => {
-    if (isSubmitting) {
-      return;
-    }
-
     if (!content.trim()) {
-      Alert.alert("Missing content", "Please write something first.");
+      Alert.alert("Content is required");
       return;
     }
 
-    setIsSubmitting(true);
+    const tagList = tags
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+
     Alert.alert(
-      "Post created",
-      "Demo only: this is ready to be wired to the server.",
+      "Preview only",
+      `content: ${content}\ntags: ${tagList.length}\nimgUrl: ${imgUrl || "-"}`,
     );
-    setIsSubmitting(false);
     navigation.goBack();
   };
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.keyboardWrapper}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.heroBlock}>
-            <LinkedOutBrand compact />
-            <Text style={styles.heroTitle}>Create post</Text>
-            <Text style={styles.heroSubtitle}>
-              Demo-only screen aligned with server fields.
-            </Text>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.contentContainer}>
+        <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Text style={styles.backText}>Back</Text>
+        </Pressable>
+
+        <View style={styles.card}>
+          <View style={styles.userRow}>
+            <AppAvatar size={48} user={activeUser} />
+            <View style={{ marginLeft: 10 }}>
+              <Text style={styles.name}>{activeUser?.name}</Text>
+              <Text style={styles.smallText}>Create post preview</Text>
+            </View>
           </View>
 
-          <View style={styles.formCard}>
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Content</Text>
-              <TextInput
-                multiline
-                onChangeText={setContent}
-                placeholder="Share your insight"
-                placeholderTextColor="#94A3B8"
-                style={[styles.input, styles.inputMultiline]}
-                value={content}
-              />
-            </View>
+          <TextInput
+            multiline
+            onChangeText={setContent}
+            placeholder="What do you want to talk about?"
+            placeholderTextColor="#94A3B8"
+            style={styles.inputLarge}
+            value={content}
+          />
+          <TextInput
+            autoCapitalize="none"
+            onChangeText={setTags}
+            placeholder="reactnative, graphql"
+            placeholderTextColor="#94A3B8"
+            style={styles.input}
+            value={tags}
+          />
+          <TextInput
+            autoCapitalize="none"
+            onChangeText={setImgUrl}
+            placeholder="Image URL"
+            placeholderTextColor="#94A3B8"
+            style={styles.input}
+            value={imgUrl}
+          />
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Tags</Text>
-              <TextInput
-                autoCapitalize="none"
-                onChangeText={setTags}
-                placeholder="comma,separated,tags"
-                placeholderTextColor="#94A3B8"
-                style={styles.input}
-                value={tags}
-              />
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Image URL</Text>
-              <TextInput
-                autoCapitalize="none"
-                onChangeText={setImgUrl}
-                placeholder="https://..."
-                placeholderTextColor="#94A3B8"
-                style={styles.input}
-                value={imgUrl}
-              />
-            </View>
-
-            <Pressable
-              onPress={handleCreate}
-              style={({ pressed }) => [
-                styles.createButton,
-                pressed ? styles.createButtonPressed : null,
-                isSubmitting ? styles.createButtonDisabled : null,
-              ]}
-            >
-              <Text style={styles.createButtonText}>
-                {isSubmitting ? "Creating..." : "Create post"}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => navigation.goBack()}
-              style={styles.backLink}
-            >
-              <Text style={styles.backLinkText}>Back to home</Text>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          <Pressable onPress={handleCreate} style={styles.primaryButton}>
+            <Text style={styles.primaryButtonText}>Post</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    backgroundColor: "#EEF3F8",
+  container: {
+    backgroundColor: COLORS.background,
     flex: 1,
   },
-  keyboardWrapper: {
-    flex: 1,
+  contentContainer: {
+    padding: 10,
   },
-  scrollContent: {
-    paddingBottom: 32,
-    paddingHorizontal: 18,
-    paddingTop: 12,
+  backButton: {
+    marginBottom: 10,
   },
-  heroBlock: {
-    marginBottom: 18,
-  },
-  heroTitle: {
-    color: "#0F172A",
-    fontSize: 24,
-    fontWeight: "800",
-    marginTop: 10,
-  },
-  heroSubtitle: {
-    color: "#64748B",
-    fontSize: 13,
-    marginTop: 6,
-  },
-  formCard: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#D8E4F0",
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 18,
-  },
-  inputGroup: {
-    marginTop: 14,
-  },
-  inputLabel: {
-    color: "#1E293B",
-    fontSize: 12,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: "#F8FAFC",
-    borderColor: "#E2E8F0",
-    borderRadius: 14,
-    borderWidth: 1,
-    color: "#0F172A",
+  backText: {
+    color: COLORS.brand,
     fontSize: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  inputMultiline: {
-    minHeight: 110,
-    textAlignVertical: "top",
-  },
-  createButton: {
-    alignItems: "center",
-    backgroundColor: "#0A66C2",
-    borderRadius: 999,
-    marginTop: 18,
-    paddingVertical: 14,
-  },
-  createButtonPressed: {
-    opacity: 0.9,
-  },
-  createButtonDisabled: {
-    opacity: 0.6,
-  },
-  createButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  backLink: {
-    alignItems: "center",
-    marginTop: 14,
-  },
-  backLinkText: {
-    color: "#0A66C2",
-    fontSize: 12,
     fontWeight: "700",
   },
-  previewCard: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#D8E4F0",
-    borderRadius: 18,
+  card: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: 10,
     borderWidth: 1,
-    marginTop: 16,
     padding: 16,
   },
-  previewLabel: {
-    color: "#0A66C2",
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 1,
-    marginBottom: 8,
-    textTransform: "uppercase",
+  userRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    marginBottom: 16,
   },
-  previewText: {
-    color: "#475569",
-    fontSize: 13,
-    marginTop: 4,
+  name: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  smallText: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  inputLarge: {
+    borderColor: COLORS.borderStrong,
+    borderRadius: 10,
+    borderWidth: 1,
+    color: COLORS.text,
+    minHeight: 120,
+    padding: 12,
+    textAlignVertical: "top",
+  },
+  input: {
+    borderColor: COLORS.borderStrong,
+    borderRadius: 10,
+    borderWidth: 1,
+    color: COLORS.text,
+    marginTop: 12,
+    padding: 12,
+  },
+  primaryButton: {
+    alignItems: "center",
+    backgroundColor: COLORS.brand,
+    borderRadius: 20,
+    marginTop: 16,
+    paddingVertical: 14,
+  },
+  primaryButtonText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "700",
   },
 });

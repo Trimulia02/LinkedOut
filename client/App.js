@@ -2,7 +2,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import RootStack from "./navigations/RootStack";
 import { ApolloProvider } from "@apollo/client/react";
 import client from "./config/apollo";
-import AuthProvider from "./contexts/AuthContext";
+import AuthProvider from "./contexts/authContext";
 
 export default function App() {
   return (

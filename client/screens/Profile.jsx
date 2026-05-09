@@ -1,158 +1,192 @@
-import { useMemo } from "react";
+import { useContext } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import LinkedOutBrand from "../components/LinkedOutBrand";
-import { demoAccounts } from "../data/dummyData";
+import { AuthContext } from "../contexts/authContext";
+import { COLORS } from "../constants/theme";
+import AppAvatar from "../components/AppAvatar";
+import { demoAccounts, demoFollows, demoPosts } from "../data/dummyData";
 
-export default function Profile() {
+export default function Profile({
+  defaultUserId = null,
+  isViewerProfile = false,
+}) {
   const navigation = useNavigation();
   const route = useRoute();
-  const { userId } = route.params || {};
+  const { activeUser, signOut } = useContext(AuthContext);
 
-  const user = useMemo(() => {
-    return (
-      demoAccounts.find((account) => account.id === userId) || demoAccounts[0]
-    );
-  }, [userId]);
+  const userId = route.params?.userId || defaultUserId || activeUser?.id;
+  const user = demoAccounts.find((account) => account.id === userId) || demoAccounts[0];
+  const isOwnProfile = user.id === activeUser?.id;
 
-  const followers = demoAccounts.filter((account) => account.id !== user.id);
-  const followings = demoAccounts.filter((account) => account.id !== user.id);
+  const followers = demoFollows
+    .filter((follow) => follow.followingId === user.id)
+    .map((follow) =>
+      demoAccounts.find((account) => account.id === follow.followerId),
+    )
+    .filter(Boolean);
+
+  const followings = demoFollows
+    .filter((follow) => follow.followerId === user.id)
+    .map((follow) =>
+      demoAccounts.find((account) => account.id === follow.followingId),
+    )
+    .filter(Boolean);
+
+  const posts = demoPosts.filter((post) => post.authorId === user.id);
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.header}>
-          <LinkedOutBrand compact />
-          <Pressable onPress={() => navigation.goBack()}>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.contentContainer}>
+        {route.params?.userId && !isViewerProfile ? (
+          <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
             <Text style={styles.backText}>Back</Text>
           </Pressable>
-        </View>
+        ) : null}
 
-        <View style={styles.profileCard}>
-          <View style={[styles.avatar, { backgroundColor: user.accent }]}>
-            <Text style={styles.avatarText}>{user.initials}</Text>
+        <View style={[styles.banner, { backgroundColor: user.bannerColor }]} />
+
+        <View style={styles.card}>
+          <View style={styles.avatarWrapper}>
+            <AppAvatar size={80} user={user} />
           </View>
           <Text style={styles.name}>{user.name}</Text>
-          <Text style={styles.username}>@{user.username}</Text>
+          <Text style={styles.text}>{user.headline}</Text>
+          <Text style={styles.text}>{user.location}</Text>
           <Text style={styles.email}>{user.email}</Text>
+          <Text style={styles.about}>{user.about}</Text>
         </View>
 
-        <View style={styles.sectionCard}>
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Followers</Text>
-          <View style={styles.userList}>
-            {followers.map((account) => (
-              <View key={account.id} style={styles.userChip}>
-                <Text style={styles.userChipText}>@{account.username}</Text>
-              </View>
-            ))}
-          </View>
+          {followers.length ? (
+            followers.map((account) => (
+              <Text key={account.id} style={styles.listText}>
+                {account.name}
+              </Text>
+            ))
+          ) : (
+            <Text style={styles.listText}>No followers yet</Text>
+          )}
         </View>
 
-        <View style={styles.sectionCard}>
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Following</Text>
-          <View style={styles.userList}>
-            {followings.map((account) => (
-              <View key={account.id} style={styles.userChip}>
-                <Text style={styles.userChipText}>@{account.username}</Text>
-              </View>
-            ))}
-          </View>
+          {followings.length ? (
+            followings.map((account) => (
+              <Text key={account.id} style={styles.listText}>
+                {account.name}
+              </Text>
+            ))
+          ) : (
+            <Text style={styles.listText}>No following yet</Text>
+          )}
         </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Posts</Text>
+          {posts.length ? (
+            posts.map((post) => (
+              <Pressable
+                key={post.id}
+                onPress={() => navigation.navigate("PostDetail", { postId: post.id })}
+              >
+                <Text style={styles.listText}>{post.content}</Text>
+              </Pressable>
+            ))
+          ) : (
+            <Text style={styles.listText}>No posts yet</Text>
+          )}
+        </View>
+
+        {isOwnProfile ? (
+          <Pressable onPress={signOut} style={styles.logoutButton}>
+            <Text style={styles.logoutText}>Logout</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    backgroundColor: "#EEF3F8",
+  container: {
+    backgroundColor: COLORS.background,
     flex: 1,
   },
-  scrollContent: {
-    paddingBottom: 32,
-    paddingHorizontal: 18,
-    paddingTop: 12,
+  contentContainer: {
+    padding: 10,
   },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 18,
+  backButton: {
+    marginBottom: 10,
   },
   backText: {
-    color: "#0A66C2",
-    fontSize: 13,
+    color: COLORS.brand,
+    fontSize: 14,
     fontWeight: "700",
   },
-  profileCard: {
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderColor: "#D8E4F0",
-    borderRadius: 24,
+  banner: {
+    borderRadius: 10,
+    height: 120,
+  },
+  card: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: 10,
     borderWidth: 1,
-    padding: 20,
+    marginTop: 10,
+    padding: 16,
   },
-  avatar: {
-    alignItems: "center",
-    borderRadius: 28,
-    height: 56,
-    justifyContent: "center",
-    width: 56,
-  },
-  avatarText: {
-    color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "800",
+  avatarWrapper: {
+    marginTop: -56,
   },
   name: {
-    color: "#0F172A",
-    fontSize: 20,
-    fontWeight: "800",
-    marginTop: 12,
+    color: COLORS.text,
+    fontSize: 22,
+    fontWeight: "700",
+    marginTop: 8,
   },
-  username: {
-    color: "#475569",
+  text: {
+    color: COLORS.textMuted,
     fontSize: 14,
     marginTop: 4,
   },
   email: {
-    color: "#64748B",
-    fontSize: 13,
-    marginTop: 6,
+    color: COLORS.brand,
+    fontSize: 14,
+    marginTop: 4,
   },
-  sectionCard: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#D8E4F0",
-    borderRadius: 24,
-    borderWidth: 1,
-    marginTop: 16,
-    padding: 18,
-  },
-  sectionTitle: {
-    color: "#0F172A",
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  userList: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+  about: {
+    color: COLORS.text,
+    fontSize: 14,
+    lineHeight: 20,
     marginTop: 12,
   },
-  userChip: {
-    backgroundColor: "#E7F3FF",
-    borderRadius: 999,
+  sectionTitle: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: "700",
     marginBottom: 8,
-    marginRight: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
   },
-  userChipText: {
-    color: "#0A66C2",
-    fontSize: 12,
+  listText: {
+    borderTopColor: COLORS.border,
+    borderTopWidth: 1,
+    color: COLORS.textMuted,
+    fontSize: 13,
+    paddingVertical: 10,
+  },
+  logoutButton: {
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.brand,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginTop: 10,
+    paddingVertical: 12,
+  },
+  logoutText: {
+    color: COLORS.brand,
+    fontSize: 14,
     fontWeight: "700",
   },
 });

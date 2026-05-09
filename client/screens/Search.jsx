@@ -1,270 +1,178 @@
-import { useMemo, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { useContext, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import LinkedOutBrand from "../components/LinkedOutBrand";
+import { AuthContext } from "../contexts/authContext";
+import { COLORS } from "../constants/theme";
+import AppAvatar from "../components/AppAvatar";
 import { demoAccounts } from "../data/dummyData";
 
 export default function Search() {
   const navigation = useNavigation();
+  const { activeUser } = useContext(AuthContext);
   const [query, setQuery] = useState("");
-  const [followed, setFollowed] = useState(() => new Set());
+  const [followed, setFollowed] = useState([]);
 
-  const results = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) {
-      return demoAccounts;
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const results = demoAccounts.filter((user) => {
+    if (user.id === activeUser?.id) {
+      return false;
     }
-    return demoAccounts.filter((account) => {
-      return (
-        account.name.toLowerCase().includes(normalized) ||
-        account.username.toLowerCase().includes(normalized)
-      );
-    });
-  }, [query]);
 
-  const toggleFollow = (username) => {
-    setFollowed((prev) => {
-      const next = new Set(prev);
-      if (next.has(username)) {
-        next.delete(username);
-      } else {
-        next.add(username);
-      }
-      return next;
-    });
+    if (!normalizedQuery) {
+      return true;
+    }
+
+    return (
+      user.name.toLowerCase().includes(normalizedQuery) ||
+      user.username.toLowerCase().includes(normalizedQuery)
+    );
+  });
+
+  const toggleFollow = (userId) => {
+    if (followed.includes(userId)) {
+      setFollowed(followed.filter((id) => id !== userId));
+    } else {
+      setFollowed([...followed, userId]);
+    }
   };
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.keyboardWrapper}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.header}>
-            <LinkedOutBrand compact />
-            <Pressable onPress={() => navigation.goBack()}>
-              <Text style={styles.backText}>Back</Text>
-            </Pressable>
-          </View>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.contentContainer}>
+        <Text style={styles.pageTitle}>Search People</Text>
 
-          <View style={styles.searchCard}>
-            <Text style={styles.searchTitle}>Search people</Text>
-            <Text style={styles.searchSubtitle}>
-              Demo search aligned with server user fields.
-            </Text>
-            <TextInput
-              autoCapitalize="none"
-              autoCorrect={false}
-              onChangeText={setQuery}
-              placeholder="Search by name or username"
-              placeholderTextColor="#94A3B8"
-              style={styles.input}
-              value={query}
-            />
-          </View>
+        <TextInput
+          autoCapitalize="none"
+          autoCorrect={false}
+          onChangeText={setQuery}
+          placeholder="Search by name or username"
+          placeholderTextColor="#94A3B8"
+          style={styles.input}
+          value={query}
+        />
 
-          <View style={styles.resultsCard}>
-            <Text style={styles.resultsTitle}>Results</Text>
-            {results.length === 0 ? (
-              <Text style={styles.emptyText}>No users found.</Text>
-            ) : (
-              results.map((account) => {
-                const isFollowing = followed.has(account.username);
-                return (
-                  <View key={account.id} style={styles.resultRow}>
-                    <View
-                      style={[
-                        styles.avatar,
-                        { backgroundColor: account.accent },
-                      ]}
-                    >
-                      <Text style={styles.avatarText}>{account.initials}</Text>
-                    </View>
-                    <View style={styles.resultMeta}>
-                      <Text style={styles.resultName}>{account.name}</Text>
-                      <Text style={styles.resultUsername}>
-                        @{account.username}
-                      </Text>
-                      <Pressable
-                        onPress={() =>
-                          navigation.navigate("Profile", { userId: account.id })
-                        }
-                      >
-                        <Text style={styles.profileLink}>View profile</Text>
-                      </Pressable>
-                    </View>
-                    <Pressable
-                      onPress={() => toggleFollow(account.username)}
-                      style={({ pressed }) => [
-                        styles.followButton,
-                        isFollowing ? styles.followButtonActive : null,
-                        pressed ? styles.followButtonPressed : null,
-                      ]}
-                    >
-                      <Text
-                        style={
-                          isFollowing
-                            ? styles.followButtonTextActive
-                            : styles.followButtonText
-                        }
-                      >
-                        {isFollowing ? "Following" : "Follow"}
-                      </Text>
-                    </Pressable>
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Results</Text>
+          {results.length ? (
+            results.map((user) => (
+              <View key={user.id} style={styles.userRow}>
+                <Pressable
+                  onPress={() =>
+                    navigation.navigate("ProfileDetail", { userId: user.id })
+                  }
+                  style={styles.userInfo}
+                >
+                  <AppAvatar size={44} user={user} />
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={styles.userName}>{user.name}</Text>
+                    <Text style={styles.userText}>@{user.username}</Text>
+                    <Text style={styles.userText}>{user.headline}</Text>
                   </View>
-                );
-              })
-            )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+                </Pressable>
+                <Pressable
+                  onPress={() => toggleFollow(user.id)}
+                  style={[
+                    styles.followButton,
+                    followed.includes(user.id) ? styles.followButtonActive : null,
+                  ]}
+                >
+                  <Text
+                    style={
+                      followed.includes(user.id)
+                        ? styles.followButtonTextActive
+                        : styles.followButtonText
+                    }
+                  >
+                    {followed.includes(user.id) ? "Following" : "Follow"}
+                  </Text>
+                </Pressable>
+              </View>
+            ))
+          ) : (
+            <Text style={styles.userText}>No users found.</Text>
+          )}
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    backgroundColor: "#EEF3F8",
+  container: {
+    backgroundColor: COLORS.background,
     flex: 1,
   },
-  keyboardWrapper: {
-    flex: 1,
+  contentContainer: {
+    padding: 10,
   },
-  scrollContent: {
-    paddingBottom: 32,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 18,
-  },
-  backText: {
-    color: "#0A66C2",
-    fontSize: 13,
+  pageTitle: {
+    color: COLORS.text,
+    fontSize: 22,
     fontWeight: "700",
-  },
-  searchCard: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#D8E4F0",
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 18,
-  },
-  searchTitle: {
-    color: "#0F172A",
-    fontSize: 18,
-    fontWeight: "800",
-  },
-  searchSubtitle: {
-    color: "#64748B",
-    fontSize: 13,
-    marginTop: 6,
+    marginBottom: 10,
   },
   input: {
-    backgroundColor: "#F8FAFC",
-    borderColor: "#E2E8F0",
-    borderRadius: 14,
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.borderStrong,
+    borderRadius: 10,
     borderWidth: 1,
-    color: "#0F172A",
+    color: COLORS.text,
     fontSize: 14,
-    marginTop: 14,
-    paddingHorizontal: 14,
+    marginBottom: 10,
+    padding: 12,
+  },
+  card: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 16,
+  },
+  sectionTitle: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: "700",
+    marginBottom: 8,
+  },
+  userRow: {
+    borderTopColor: COLORS.border,
+    borderTopWidth: 1,
     paddingVertical: 12,
   },
-  resultsCard: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#D8E4F0",
-    borderRadius: 24,
-    borderWidth: 1,
-    marginTop: 16,
-    padding: 18,
-  },
-  resultsTitle: {
-    color: "#0F172A",
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  emptyText: {
-    color: "#94A3B8",
-    fontSize: 13,
-    marginTop: 10,
-  },
-  resultRow: {
-    alignItems: "center",
+  userInfo: {
     flexDirection: "row",
-    marginTop: 14,
   },
-  avatar: {
-    alignItems: "center",
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  avatarText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  resultMeta: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  resultName: {
-    color: "#0F172A",
+  userName: {
+    color: COLORS.text,
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "700",
   },
-  resultUsername: {
-    color: "#64748B",
+  userText: {
+    color: COLORS.textMuted,
     fontSize: 12,
     marginTop: 2,
   },
-  profileLink: {
-    color: "#0A66C2",
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 6,
-  },
   followButton: {
     alignItems: "center",
-    borderColor: "#0A66C2",
-    borderRadius: 999,
-    borderWidth: 1.5,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderColor: COLORS.brand,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginTop: 10,
+    paddingVertical: 10,
   },
   followButtonActive: {
-    backgroundColor: "#0A66C2",
-  },
-  followButtonPressed: {
-    opacity: 0.9,
+    backgroundColor: COLORS.brand,
   },
   followButtonText: {
-    color: "#0A66C2",
-    fontSize: 12,
-    fontWeight: "800",
+    color: COLORS.brand,
+    fontSize: 13,
+    fontWeight: "700",
   },
   followButtonTextActive: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "800",
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: "700",
   },
 });
