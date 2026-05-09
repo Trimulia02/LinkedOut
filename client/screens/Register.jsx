@@ -1,8 +1,31 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { gql } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
 import { useNavigation } from "@react-navigation/native";
 import { COLORS } from "../constants/theme";
 import LinkedOutBrand from "../components/LinkedOutBrand";
+
+const REGISTER_MUTATION = gql`
+  mutation Register(
+    $name: String
+    $username: String
+    $email: String
+    $password: String
+  ) {
+    register(
+      name: $name
+      username: $username
+      email: $email
+      password: $password
+    ) {
+      id
+      name
+      username
+      email
+    }
+  }
+`;
 
 export default function Register() {
   const navigation = useNavigation();
@@ -10,15 +33,33 @@ export default function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [register, { loading }] = useMutation(REGISTER_MUTATION);
 
-  const handleRegister = () => {
-    if (!name || !username || !email || !password) {
+  const handleRegister = async () => {
+    if (!name.trim() || !username.trim() || !email.trim() || !password) {
       Alert.alert("All fields are required");
       return;
     }
 
-    Alert.alert("Register preview only");
-    navigation.goBack();
+    try {
+      await register({
+        variables: {
+          name: name.trim(),
+          username: username.trim(),
+          email: email.trim(),
+          password,
+        },
+      });
+
+      Alert.alert("Account created", "Please sign in with your new account", [
+        {
+          text: "OK",
+          onPress: () => navigation.goBack(),
+        },
+      ]);
+    } catch (error) {
+      Alert.alert("Register failed", error.message);
+    }
   };
 
   return (
@@ -59,8 +100,14 @@ export default function Register() {
         value={password}
       />
 
-      <Pressable onPress={handleRegister} style={styles.primaryButton}>
-        <Text style={styles.primaryButtonText}>Create account</Text>
+      <Pressable
+        disabled={loading}
+        onPress={handleRegister}
+        style={[styles.primaryButton, loading ? styles.primaryButtonDisabled : null]}
+      >
+        <Text style={styles.primaryButtonText}>
+          {loading ? "Creating account..." : "Create account"}
+        </Text>
       </Pressable>
 
       <Pressable onPress={() => navigation.goBack()} style={styles.secondaryButton}>
@@ -98,6 +145,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.brand,
     borderRadius: 20,
     paddingVertical: 14,
+  },
+  primaryButtonDisabled: {
+    opacity: 0.65,
   },
   primaryButtonText: {
     color: "#fff",
