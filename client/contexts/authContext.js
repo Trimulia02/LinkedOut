@@ -4,14 +4,13 @@ import {
   getItemAsync,
   setItemAsync,
 } from "expo-secure-store";
-import { demoAccounts } from "../data/dummyData";
-
-const SESSION_KEY = "linkedout-demo-session";
+import { TOKEN_KEY, USER_KEY } from "../constants/storageKeys";
 
 export const AuthContext = createContext({
   activeUser: null,
   hydrated: false,
   isSignedIn: false,
+  token: null,
   signIn: async () => {},
   signOut: async () => {},
 });
@@ -19,21 +18,17 @@ export const AuthContext = createContext({
 export default function AuthProvider({ children }) {
   const [activeUser, setActiveUser] = useState(null);
   const [hydrated, setHydrated] = useState(false);
+  const [token, setToken] = useState(null);
 
   useEffect(() => {
     const hydrateSession = async () => {
       try {
-        const savedSession = await getItemAsync(SESSION_KEY);
+        const savedToken = await getItemAsync(TOKEN_KEY);
+        const savedUser = await getItemAsync(USER_KEY);
 
-        if (savedSession) {
-          const parsedSession = JSON.parse(savedSession);
-          const matchedAccount = demoAccounts.find(
-            (account) => account.id === parsedSession.id,
-          );
-
-          if (matchedAccount) {
-            setActiveUser(matchedAccount);
-          }
+        if (savedToken && savedUser) {
+          setToken(savedToken);
+          setActiveUser(JSON.parse(savedUser));
         }
       } catch (error) {
         console.warn("Failed to restore LinkedOut session", error);
@@ -45,14 +40,20 @@ export default function AuthProvider({ children }) {
     hydrateSession();
   }, []);
 
-  const signIn = async (user) => {
+  const signIn = async ({ token: nextToken, user }) => {
+    await setItemAsync(TOKEN_KEY, nextToken);
+    await setItemAsync(USER_KEY, JSON.stringify(user));
+
+    setToken(nextToken);
     setActiveUser(user);
-    await setItemAsync(SESSION_KEY, JSON.stringify({ id: user.id }));
   };
 
   const signOut = async () => {
+    await deleteItemAsync(TOKEN_KEY);
+    await deleteItemAsync(USER_KEY);
+
+    setToken(null);
     setActiveUser(null);
-    await deleteItemAsync(SESSION_KEY);
   };
 
   return (
@@ -60,7 +61,8 @@ export default function AuthProvider({ children }) {
       value={{
         activeUser,
         hydrated,
-        isSignedIn: Boolean(activeUser),
+        isSignedIn: Boolean(token && activeUser),
+        token,
         signIn,
         signOut,
       }}

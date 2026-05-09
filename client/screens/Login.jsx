@@ -1,33 +1,59 @@
 import { useContext, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { gql } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
 import { useNavigation } from "@react-navigation/native";
 import { AuthContext } from "../contexts/authContext";
 import { COLORS } from "../constants/theme";
-import AppAvatar from "../components/AppAvatar";
 import LinkedOutBrand from "../components/LinkedOutBrand";
-import { demoAccounts } from "../data/dummyData";
+
+const LOGIN_MUTATION = gql`
+  mutation Login($username: String, $password: String) {
+    login(username: $username, password: $password) {
+      token
+      message
+      user {
+        id
+        name
+        username
+        email
+      }
+    }
+  }
+`;
 
 export default function Login() {
   const navigation = useNavigation();
   const { signIn } = useContext(AuthContext);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const loginAccounts = demoAccounts.filter((item) => item.canLogin);
+  const [login, { loading }] = useMutation(LOGIN_MUTATION);
 
   const handleLogin = async () => {
-    const account = demoAccounts.find((item) => {
-      return (
-        item.username.toLowerCase() === username.trim().toLowerCase() &&
-        item.password === password
-      );
-    });
-
-    if (!account) {
-      Alert.alert("Username or password is wrong");
+    if (!username.trim() || !password.trim()) {
+      Alert.alert("Username and password are required");
       return;
     }
 
-    await signIn(account);
+    try {
+      const { data } = await login({
+        variables: {
+          username: username.trim(),
+          password: password.trim(),
+        },
+      });
+
+      const token = data?.login?.token;
+      const user = data?.login?.user;
+
+      if (!token || !user) {
+        throw new Error("Invalid login response");
+      }
+
+      await signIn({ token, user });
+    } catch (error) {
+      Alert.alert("Login failed", error.message);
+    }
   };
 
   return (
@@ -46,6 +72,7 @@ export default function Login() {
       />
 
       <TextInput
+        autoCapitalize="none"
         onChangeText={setPassword}
         placeholder="Password"
         placeholderTextColor="#94A3B8"
@@ -54,34 +81,19 @@ export default function Login() {
         value={password}
       />
 
-      <Pressable onPress={handleLogin} style={styles.primaryButton}>
-        <Text style={styles.primaryButtonText}>Sign in</Text>
+      <Pressable
+        disabled={loading}
+        onPress={handleLogin}
+        style={[styles.primaryButton, loading ? styles.primaryButtonDisabled : null]}
+      >
+        <Text style={styles.primaryButtonText}>
+          {loading ? "Signing in..." : "Sign in"}
+        </Text>
       </Pressable>
 
       <Pressable onPress={() => navigation.navigate("Register")} style={styles.secondaryButton}>
         <Text style={styles.secondaryButtonText}>Create account</Text>
       </Pressable>
-
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Demo Accounts</Text>
-        {loginAccounts.map((account) => (
-          <Pressable
-            key={account.id}
-            onPress={() => {
-              setUsername(account.username);
-              setPassword(account.password);
-            }}
-            style={styles.demoRow}
-          >
-            <AppAvatar size={40} user={account} />
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={styles.demoName}>{account.name}</Text>
-              <Text style={styles.demoText}>@{account.username}</Text>
-              <Text style={styles.demoText}>{account.password}</Text>
-            </View>
-          </Pressable>
-        ))}
-      </View>
     </ScrollView>
   );
 }
@@ -115,6 +127,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingVertical: 14,
   },
+  primaryButtonDisabled: {
+    opacity: 0.65,
+  },
   primaryButtonText: {
     color: "#fff",
     fontSize: 15,
@@ -122,42 +137,11 @@ const styles = StyleSheet.create({
   },
   secondaryButton: {
     alignItems: "center",
-    marginBottom: 16,
     marginTop: 12,
   },
   secondaryButtonText: {
     color: COLORS.brand,
     fontSize: 14,
     fontWeight: "700",
-  },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    borderWidth: 1,
-    padding: 16,
-  },
-  sectionTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  demoRow: {
-    alignItems: "center",
-    borderTopColor: COLORS.border,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    paddingVertical: 12,
-  },
-  demoName: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  demoText: {
-    color: COLORS.textMuted,
-    fontSize: 12,
-    marginTop: 2,
   },
 });

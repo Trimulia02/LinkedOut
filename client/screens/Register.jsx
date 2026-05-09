@@ -36,7 +36,7 @@ export default function Register() {
   const [register, { loading }] = useMutation(REGISTER_MUTATION);
 
   const handleRegister = async () => {
-    if (!name.trim() || !username.trim() || !email.trim() || !password) {
+    if (!name.trim() || !username.trim() || !email.trim() || !password.trim()) {
       Alert.alert("All fields are required");
       return;
     }
@@ -47,7 +47,7 @@ export default function Register() {
           name: name.trim(),
           username: username.trim(),
           email: email.trim(),
-          password,
+          password: password.trim(),
         },
       });
 
@@ -92,6 +92,7 @@ export default function Register() {
         value={email}
       />
       <TextInput
+        autoCapitalize="none"
         onChangeText={setPassword}
         placeholder="Password"
         placeholderTextColor="#94A3B8"
