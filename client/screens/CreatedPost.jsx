@@ -1,10 +1,26 @@
 import { useContext, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { gql } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { AuthContext } from "../contexts/authContext";
 import { COLORS } from "../constants/theme";
 import AppAvatar from "../components/AppAvatar";
+
+const CREATED_POST = gql`
+  mutation CreatedPost($content: String, $tags: [String], $imgUrl: String) {
+    createdPost(content: $content, tags: $tags, imgUrl: $imgUrl) {
+      id
+      content
+      tags
+      imgUrl
+      authorId
+      createdAt
+      updatedAt
+    }
+  }
+`;
 
 export default function CreatedPost() {
   const navigation = useNavigation();
@@ -12,8 +28,11 @@ export default function CreatedPost() {
   const [content, setContent] = useState("");
   const [tags, setTags] = useState("");
   const [imgUrl, setImgUrl] = useState("");
+  const [createdPost, { loading }] = useMutation(CREATED_POST, {
+    refetchQueries: ["GetPosts"],
+  });
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!content.trim()) {
       Alert.alert("Content is required");
       return;
@@ -24,11 +43,19 @@ export default function CreatedPost() {
       .map((tag) => tag.trim())
       .filter(Boolean);
 
-    Alert.alert(
-      "Preview only",
-      `content: ${content}\ntags: ${tagList.length}\nimgUrl: ${imgUrl || "-"}`,
-    );
-    navigation.goBack();
+    try {
+      await createdPost({
+        variables: {
+          content: content.trim(),
+          tags: tagList,
+          imgUrl: imgUrl.trim() || null,
+        },
+      });
+
+      navigation.goBack();
+    } catch (error) {
+      Alert.alert("Create post failed", error.message);
+    }
   };
 
   return (
@@ -43,7 +70,7 @@ export default function CreatedPost() {
             <AppAvatar size={48} user={activeUser} />
             <View style={{ marginLeft: 10 }}>
               <Text style={styles.name}>{activeUser?.name}</Text>
-              <Text style={styles.smallText}>Create post preview</Text>
+              <Text style={styles.smallText}>Create post</Text>
             </View>
           </View>
 
@@ -72,8 +99,14 @@ export default function CreatedPost() {
             value={imgUrl}
           />
 
-          <Pressable onPress={handleCreate} style={styles.primaryButton}>
-            <Text style={styles.primaryButtonText}>Post</Text>
+          <Pressable
+            disabled={loading}
+            onPress={handleCreate}
+            style={[styles.primaryButton, loading ? styles.primaryButtonDisabled : null]}
+          >
+            <Text style={styles.primaryButtonText}>
+              {loading ? "Posting..." : "Post"}
+            </Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -142,6 +175,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginTop: 16,
     paddingVertical: 14,
+  },
+  primaryButtonDisabled: {
+    opacity: 0.65,
   },
   primaryButtonText: {
     color: "#fff",
