@@ -12,6 +12,7 @@ const port = process.env.PORT || 4000;
 const server = new ApolloServer({
   typeDefs: [userTypeDefs, postTypeDefs, followTypeDefs],
   resolvers: [userResolvers, postResolvers, followResolvers],
+  introspection: true
 });
 
 async function buildContext({ req }) {
