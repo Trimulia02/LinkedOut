@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { gql } from "@apollo/client";
-import { useQuery } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { AuthContext } from "../contexts/authContext";
@@ -19,10 +19,24 @@ const SEARCH_USERS = gql`
   }
 `;
 
+const FOLLOW_USER = gql`
+  mutation CreatedFollow($followingId: ID!) {
+    createdFollow(followingId: $followingId) {
+      id
+      followerId
+      followingId
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
 export default function Search() {
   const navigation = useNavigation();
   const { activeUser } = useContext(AuthContext);
   const [query, setQuery] = useState("");
+  const [followedIds, setFollowedIds] = useState([]);
+  const [selectedUserId, setSelectedUserId] = useState(null);
   const keyword = query.trim();
   const { loading, error, data } = useQuery(SEARCH_USERS, {
     variables: {
@@ -30,10 +44,32 @@ export default function Search() {
     },
     skip: !keyword,
   });
+  
+  const [followUser, { loading: loadingFollow }] = useMutation(FOLLOW_USER);
 
   const results = (data?.searchUsers || []).filter(
     (user) => user.id !== activeUser?.id,
   );
+
+  const handleFollow = async (userId) => {
+    try {
+      setSelectedUserId(userId);
+      await followUser({
+        variables: {
+          followingId: userId,
+        },
+      });
+
+      setFollowedIds((currentFollowedIds) => [
+        ...currentFollowedIds,
+        userId,
+      ]);
+    } catch (error) {
+      Alert.alert("Follow failed", error.message);
+    } finally {
+      setSelectedUserId(null);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -76,6 +112,29 @@ export default function Search() {
                     <Text style={styles.userText}>@{user.username}</Text>
                     <Text style={styles.userText}>{user.email}</Text>
                   </View>
+                </Pressable>
+                <Pressable
+                  disabled={loadingFollow || followedIds.includes(user.id)}
+                  onPress={() => handleFollow(user.id)}
+                  style={[
+                    styles.followButton,
+                    followedIds.includes(user.id) ? styles.followButtonActive : null,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.followButtonText,
+                      followedIds.includes(user.id)
+                        ? styles.followButtonTextActive
+                        : null,
+                    ]}
+                  >
+                    {selectedUserId === user.id
+                      ? "Following..."
+                      : followedIds.includes(user.id)
+                        ? "Following"
+                        : "Follow"}
+                  </Text>
                 </Pressable>
               </View>
             ))
@@ -146,5 +205,24 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     fontSize: 12,
     marginTop: 2,
+  },
+  followButton: {
+    alignItems: "center",
+    borderColor: COLORS.brand,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginTop: 10,
+    paddingVertical: 10,
+  },
+  followButtonActive: {
+    backgroundColor: COLORS.brand,
+  },
+  followButtonText: {
+    color: COLORS.brand,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  followButtonTextActive: {
+    color: "#fff",
   },
 });
