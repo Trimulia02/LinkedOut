@@ -165,7 +165,7 @@ export default function Profile({
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView edges={["top"]} style={styles.container}>
       <ScrollView contentContainerStyle={styles.contentContainer}>
         {route.params?.userId && !isViewerProfile ? (
           <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
