@@ -45,9 +45,9 @@ export default function PostCard({
         <Pressable onPress={onProfilePress} style={styles.authorRow}>
           <AppAvatar size={46} user={author} />
           <View style={styles.authorInfo}>
-            <Text style={styles.authorName}>{author?.name}</Text>
+            <Text style={styles.authorName}>{author?.name || "Unknown user"}</Text>
             <Text style={styles.authorHeadline}>
-              {author?.headline || `@${author?.username}`}
+              {author?.headline || (author?.username ? `@${author.username}` : "")}
             </Text>
             <Text style={styles.authorTime}>{getTimeLabel(post.createdAt)}</Text>
           </View>
@@ -72,7 +72,7 @@ export default function PostCard({
       ) : null}
 
       <View style={styles.statsRow}>
-        <Text style={styles.statsText}>{post.likes.length} likes</Text>
+        <Text style={styles.statsText}>{post.likes?.length || 0} likes</Text>
         <Text style={styles.statsText}>{commentsCount} comments</Text>
       </View>
 

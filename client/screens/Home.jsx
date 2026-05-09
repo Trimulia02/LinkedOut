@@ -1,5 +1,7 @@
 import { useContext } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { AuthContext } from "../contexts/authContext";
@@ -7,19 +9,61 @@ import { COLORS } from "../constants/theme";
 import AppAvatar from "../components/AppAvatar";
 import LinkedOutBrand from "../components/LinkedOutBrand";
 import PostCard from "../components/PostCard";
-import { demoAccounts, demoPosts } from "../data/dummyData";
+
+const GET_POSTS = gql`
+  query GetPosts {
+    getPosts {
+      id
+      content
+      tags
+      imgUrl
+      authorId
+      author {
+        id
+        name
+        username
+        email
+      }
+      comments {
+        content
+        username
+        createdAt
+        updatedAt
+      }
+      likes {
+        username
+        createdAt
+        updatedAt
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
 
 export default function Home() {
   const navigation = useNavigation();
   const { activeUser } = useContext(AuthContext);
+  const { loading, error, data } = useQuery(GET_POSTS);
 
-  const posts = [...demoPosts].sort((a, b) => {
-    return new Date(b.createdAt) - new Date(a.createdAt);
-  });
+  const posts = data?.getPosts || [];
 
-  const suggestions = demoAccounts
-    .filter((account) => account.id !== activeUser?.id)
-    .slice(0, 3);
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.centerContainer}>
+        <ActivityIndicator color={COLORS.brand} size="large" />
+        <Text style={styles.centerText}>Loading posts...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.centerContainer}>
+        <Text style={styles.errorText}>{error.message}</Text>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -45,47 +89,28 @@ export default function Home() {
                 </Pressable>
               </View>
             </View>
-
-            <View style={styles.card}>
-              <Text style={styles.sectionTitle}>People you may know</Text>
-              {suggestions.map((user) => (
-                <Pressable
-                  key={user.id}
-                  onPress={() =>
-                    navigation.navigate("ProfileDetail", { userId: user.id })
-                  }
-                  style={styles.userRow}
-                >
-                  <AppAvatar size={40} user={user} />
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={styles.userName}>{user.name}</Text>
-                    <Text style={styles.userText}>{user.headline}</Text>
-                  </View>
-                  <Text style={styles.viewText}>View</Text>
-                </Pressable>
-              ))}
-            </View>
           </View>
         }
-        renderItem={({ item }) => {
-          const author = demoAccounts.find(
-            (account) => account.id === item.authorId,
-          );
-
-          return (
-            <PostCard
-              author={author}
-              commentsCount={item.comments.length}
-              onPress={() =>
-                navigation.navigate("PostDetail", { postId: item.id })
-              }
-              onProfilePress={() =>
-                navigation.navigate("ProfileDetail", { userId: item.authorId })
-              }
-              post={item}
-            />
-          );
-        }}
+        ListEmptyComponent={
+          <View style={styles.card}>
+            <Text style={styles.emptyText}>No posts yet.</Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <PostCard
+            author={item.author}
+            commentsCount={item.comments?.length || 0}
+            onPress={() =>
+              navigation.navigate("PostDetail", { postId: item.id })
+            }
+            onProfilePress={() =>
+              navigation.navigate("ProfileDetail", {
+                userId: item.author?.id || item.authorId,
+              })
+            }
+            post={item}
+          />
+        )}
         showsVerticalScrollIndicator={false}
       />
     </SafeAreaView>
@@ -96,6 +121,23 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: COLORS.background,
     flex: 1,
+  },
+  centerContainer: {
+    alignItems: "center",
+    backgroundColor: COLORS.background,
+    flex: 1,
+    justifyContent: "center",
+    padding: 16,
+  },
+  centerText: {
+    color: COLORS.textMuted,
+    fontSize: 14,
+    marginTop: 10,
+  },
+  errorText: {
+    color: COLORS.text,
+    fontSize: 14,
+    textAlign: "center",
   },
   contentContainer: {
     padding: 10,
@@ -131,32 +173,8 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     fontSize: 14,
   },
-  sectionTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  userRow: {
-    alignItems: "center",
-    borderTopColor: COLORS.border,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    paddingVertical: 12,
-  },
-  userName: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  userText: {
+  emptyText: {
     color: COLORS.textMuted,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  viewText: {
-    color: COLORS.brand,
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 14,
   },
 });
