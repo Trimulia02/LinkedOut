@@ -20,8 +20,8 @@ const SEARCH_USERS = gql`
 `;
 
 const FOLLOW_USER = gql`
-  mutation CreatedFollow($followingId: ID!) {
-    createdFollow(followingId: $followingId) {
+  mutation FollowUser($followingId: ID!) {
+    followUser(followingId: $followingId) {
       id
       followerId
       followingId
@@ -65,6 +65,14 @@ export default function Search() {
         userId,
       ]);
     } catch (error) {
+      if (error.message.includes("Already followed")) {
+        setFollowedIds((currentFollowedIds) => [
+          ...currentFollowedIds,
+          userId,
+        ]);
+        return;
+      }
+
       Alert.alert("Follow failed", error.message);
     } finally {
       setSelectedUserId(null);
@@ -114,7 +122,10 @@ export default function Search() {
                   </View>
                 </Pressable>
                 <Pressable
-                  disabled={loadingFollow || followedIds.includes(user.id)}
+                  disabled={
+                    (loadingFollow && selectedUserId === user.id) ||
+                    followedIds.includes(user.id)
+                  }
                   onPress={() => handleFollow(user.id)}
                   style={[
                     styles.followButton,

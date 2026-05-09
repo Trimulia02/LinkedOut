@@ -34,15 +34,27 @@ export default function PostCard({
   author,
   onPress,
   onProfilePress,
-  commentsCount,
+  onLikePress,
+  onCommentPress,
+  commentsCount = 0,
+  likedByViewer = false,
+  likeDisabled = false,
 }) {
+  const handleNestedPress = (event, callback) => {
+    event?.stopPropagation?.();
+    callback?.();
+  };
+
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed ? styles.cardPressed : null]}
     >
       <View style={styles.header}>
-        <Pressable onPress={onProfilePress} style={styles.authorRow}>
+        <Pressable
+          onPress={(event) => handleNestedPress(event, onProfilePress)}
+          style={styles.authorRow}
+        >
           <AppAvatar size={46} user={author} />
           <View style={styles.authorInfo}>
             <Text style={styles.authorName}>{author?.name || "Unknown user"}</Text>
@@ -77,10 +89,32 @@ export default function PostCard({
       </View>
 
       <View style={styles.actionRow}>
-        <Text style={styles.actionText}>Like</Text>
-        <Text style={styles.actionText}>Comment</Text>
-        <Text style={styles.actionText}>Repost</Text>
-        <Text style={styles.actionText}>Send</Text>
+        <Pressable
+          disabled={likeDisabled || likedByViewer}
+          onPress={(event) => handleNestedPress(event, onLikePress)}
+          style={styles.actionButton}
+        >
+          <Feather
+            color={likedByViewer ? COLORS.brand : COLORS.textMuted}
+            name="thumbs-up"
+            size={17}
+          />
+          <Text
+            style={[
+              styles.actionText,
+              likedByViewer ? styles.actionTextActive : null,
+            ]}
+          >
+            {likedByViewer ? "Liked" : "Like"}
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={(event) => handleNestedPress(event, onCommentPress || onPress)}
+          style={styles.actionButton}
+        >
+          <Feather color={COLORS.textMuted} name="message-circle" size={17} />
+          <Text style={styles.actionText}>Comment</Text>
+        </Pressable>
       </View>
     </Pressable>
   );
@@ -165,12 +199,22 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     marginTop: 12,
+  },
+  actionButton: {
+    alignItems: "center",
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    paddingVertical: 6,
   },
   actionText: {
     color: COLORS.textMuted,
     fontSize: 13,
     fontWeight: "700",
+    marginLeft: 6,
+  },
+  actionTextActive: {
+    color: COLORS.brand,
   },
 });

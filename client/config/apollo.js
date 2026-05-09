@@ -1,6 +1,6 @@
 import { ApolloClient, HttpLink, InMemoryCache } from "@apollo/client";
 import { setContext } from "@apollo/client/link/context";
-import { getItemAsync } from "expo-secure-store";
+import { getStorageItem } from "../utils/storage";
 import { TOKEN_KEY } from "../constants/storageKeys";
 
 const httpLink = new HttpLink({
@@ -8,7 +8,7 @@ const httpLink = new HttpLink({
 });
 
 const authLink = setContext(async (_, { headers }) => {
-  const token = await getItemAsync(TOKEN_KEY);
+  const token = await getStorageItem(TOKEN_KEY);
 
   return {
     headers: {

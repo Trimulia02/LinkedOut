@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { gql } from "@apollo/client";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
+import { AuthContext } from "../contexts/authContext";
 import { COLORS } from "../constants/theme";
 import AppAvatar from "../components/AppAvatar";
 import PostCard from "../components/PostCard";
@@ -53,6 +54,19 @@ const COMMENT_POST = gql`
   }
 `;
 
+const LIKE_POST = gql`
+  mutation LikePost($postId: ID!) {
+    likePost(postId: $postId) {
+      id
+      likes {
+        username
+        createdAt
+        updatedAt
+      }
+    }
+  }
+`;
+
 function getTimeLabel(timestamp) {
   if (!timestamp) {
     return "";
@@ -81,14 +95,21 @@ function getTimeLabel(timestamp) {
 export default function PostDetail() {
   const navigation = useNavigation();
   const route = useRoute();
+  const { activeUser } = useContext(AuthContext);
   const [comment, setComment] = useState("");
+  const commentInputRef = useRef(null);
   const postId = route.params?.postId;
   const { loading, error, data, refetch } = useQuery(GET_POST_BY_ID, {
     variables: {
       id: postId,
     },
   });
-  const [commentPost, { loading: loadingComment }] = useMutation(COMMENT_POST);
+  const [commentPost, { loading: loadingComment }] = useMutation(COMMENT_POST, {
+    refetchQueries: ["GetPosts"],
+  });
+  const [likePost, { loading: loadingLike }] = useMutation(LIKE_POST, {
+    refetchQueries: ["GetPosts"],
+  });
 
   const post = data?.getPostById;
   const comments = post?.comments || [];
@@ -112,6 +133,19 @@ export default function PostDetail() {
       await refetch();
     } catch (error) {
       Alert.alert("Comment failed", error.message);
+    }
+  };
+
+  const handleLike = async () => {
+    try {
+      await likePost({
+        variables: {
+          postId: post.id,
+        },
+      });
+      await refetch();
+    } catch (error) {
+      Alert.alert("Like failed", error.message);
     }
   };
 
@@ -150,6 +184,12 @@ export default function PostDetail() {
         <PostCard
           author={post.author}
           commentsCount={comments.length}
+          likedByViewer={likes.some(
+            (like) => like.username === activeUser?.username,
+          )}
+          likeDisabled={loadingLike}
+          onCommentPress={() => commentInputRef.current?.focus()}
+          onLikePress={handleLike}
           onProfilePress={() =>
             navigation.navigate("ProfileDetail", {
               userId: post.author?.id || post.authorId,
@@ -170,6 +210,7 @@ export default function PostDetail() {
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Add Comment</Text>
           <TextInput
+            ref={commentInputRef}
             multiline
             onChangeText={setComment}
             placeholder="Write a comment"

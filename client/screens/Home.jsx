@@ -1,7 +1,7 @@
 import { useContext } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { gql } from "@apollo/client";
-import { useQuery } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { AuthContext } from "../contexts/authContext";
@@ -41,12 +41,43 @@ const GET_POSTS = gql`
   }
 `;
 
+const LIKE_POST = gql`
+  mutation LikePost($postId: ID!) {
+    likePost(postId: $postId) {
+      id
+      likes {
+        username
+        createdAt
+        updatedAt
+      }
+    }
+  }
+`;
+
 export default function Home() {
   const navigation = useNavigation();
   const { activeUser } = useContext(AuthContext);
-  const { loading, error, data } = useQuery(GET_POSTS);
+  const { loading, error, data, refetch } = useQuery(GET_POSTS);
+  const [likePost, { loading: loadingLike }] = useMutation(LIKE_POST);
 
   const posts = data?.getPosts || [];
+
+  const goToPostDetail = (postId) => {
+    navigation.navigate("PostDetail", { postId });
+  };
+
+  const handleLike = async (postId) => {
+    try {
+      await likePost({
+        variables: {
+          postId,
+        },
+      });
+      await refetch();
+    } catch (error) {
+      Alert.alert("Like failed", error.message);
+    }
+  };
 
   if (loading) {
     return (
@@ -100,9 +131,13 @@ export default function Home() {
           <PostCard
             author={item.author}
             commentsCount={item.comments?.length || 0}
-            onPress={() =>
-              navigation.navigate("PostDetail", { postId: item.id })
-            }
+            likedByViewer={item.likes?.some(
+              (like) => like.username === activeUser?.username,
+            )}
+            likeDisabled={loadingLike}
+            onCommentPress={() => goToPostDetail(item.id)}
+            onLikePress={() => handleLike(item.id)}
+            onPress={() => goToPostDetail(item.id)}
             onProfilePress={() =>
               navigation.navigate("ProfileDetail", {
                 userId: item.author?.id || item.authorId,
