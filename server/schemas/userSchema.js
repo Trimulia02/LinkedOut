@@ -20,6 +20,7 @@ type UserProfile {
 type LoginResponse {
     token: String
     message: String
+    user: Users
 }
 type Query {
   getUserByUsername(username: String!): Users
@@ -39,7 +40,13 @@ function formatUser(user) {
   }
 
   return {
-    id: user._id ? String(user._id) : String(user.insertedId),
+    id: user.id
+      ? String(user.id)
+      : user._id
+        ? String(user._id)
+        : user.insertedId
+          ? String(user.insertedId)
+          : null,
     name: user.name,
     username: user.username,
     email: user.email,
@@ -116,7 +123,11 @@ const resolvers = {
         username: user.username,
       });
 
-      return { token, message: "Login successful" };
+      return {
+        token,
+        message: "Login successful",
+        user: formatUser(user),
+      };
     },
   },
 };

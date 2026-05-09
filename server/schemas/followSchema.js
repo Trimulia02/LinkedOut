@@ -27,7 +27,13 @@ function formatUser(user) {
   }
 
   return {
-    id: user._id ? String(user._id) : String(user.insertedId),
+    id: user.id
+      ? String(user.id)
+      : user._id
+        ? String(user._id)
+        : user.insertedId
+          ? String(user.insertedId)
+          : null,
     name: user.name,
     username: user.username,
     email: user.email,

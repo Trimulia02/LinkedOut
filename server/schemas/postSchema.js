@@ -46,10 +46,30 @@ function formatUser(user) {
   }
 
   return {
-    id: user._id ? String(user._id) : String(user.insertedId),
+    id: user.id
+      ? String(user.id)
+      : user._id
+        ? String(user._id)
+        : user.insertedId
+          ? String(user.insertedId)
+          : null,
     name: user.name,
     username: user.username,
     email: user.email,
+  };
+}
+
+function formatComment(comment) {
+  if (!comment) {
+    return null;
+  }
+
+  return {
+    content: comment.content,
+    username: comment.username,
+    user: comment.user ? formatUser(comment.user) : null,
+    createdAt: comment.createdAt,
+    updatedAt: comment.updatedAt,
   };
 }
 
@@ -65,7 +85,9 @@ function formatPost(post) {
     imgUrl: post.imgUrl,
     authorId: post.authorId ? String(post.authorId) : null,
     author: post.author ? formatUser(post.author) : null,
-    comments: Array.isArray(post.comments) ? post.comments : [],
+    comments: Array.isArray(post.comments)
+      ? post.comments.map(formatComment).filter(Boolean)
+      : [],
     likes: Array.isArray(post.likes) ? post.likes : [],
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
@@ -88,7 +110,7 @@ const resolvers = {
   Comments: {
     user: async (parent) => {
       if (parent?.user) {
-        return parent.user;
+        return formatUser(parent.user);
       }
       const username = parent?.username;
       if (!username) {
