@@ -173,8 +173,3 @@ The `getPosts` query result is cached in **Redis** under the key `posts:all`.
 
 > Coming soon
 
----
-
-## License
-
-MIT
